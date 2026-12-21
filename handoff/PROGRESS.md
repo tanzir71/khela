@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M2.2: Room database, entities, DAOs and LibraryRepository implementation in :core:data.
+M2.3: SAF LibraryScanner (DocumentsContract traversal, WorkManager unique work, m3u/cue grouping, incremental scan, Robolectric test).
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -37,7 +37,8 @@ M2.2: Room database, entities, DAOs and LibraryRepository implementation in :cor
 - M1.2 | done | 61ea35d | KhelaEngineSurface, LibretroInputSink, LibretroEmulationSession, LibretroSessionLauncher + debug EngineSpikeActivity; smoke run on emulator-5554 (API 36.1, -gpu host) booted 240pee.nes (fceumm, 54-60 fps peak when idle) and 240pee_mb.gba (mgba) with verified screen captures; lint + unit tests green
 - M1.3 | done | ae20296 | SavePaths + FileSaveStore (atomic temp-file-then-rename, SRAM, states + PNG thumbnails, slots Flow, zip export/import); FileSaveStoreTest (4/4) green; emulator smoke verified save slot 1 (240pee.1.state + 240pee.1.png), input screen change (menu), load slot 1 restoring credits screen, setSpeed(3), and 58.4 FPS 10s average
 - M1.4 | done | 23339ac | Reviewed EmulationSession/SessionFactory/EngineSurface/InputSink against LibretroDroid 0.14.0 (all contracts satisfied without shape changes); recorded Engine notes and tagged m1
-- M2.1 | done | pending | buildMetadataDb compiles libretro-database@2e90a30 (101,695 CRC + 49,358 serial rows) into metadata.sqlite; GameIdentifier with raw/zip/7z header-aware CRC32 + PS1 SYSTEM.CNF & PSP PARAM.SFO serial readers; GameIdentifierTest green
+- M2.1 | done | cdec187 | buildMetadataDb compiles libretro-database@2e90a30 (101,695 CRC + 49,358 serial rows) into metadata.sqlite; GameIdentifier with raw/zip/7z header-aware CRC32 + PS1 SYSTEM.CNF & PSP PARAM.SFO serial readers; GameIdentifierTest green
+- M2.2 | done | pending | Room KhelaDatabase (games keyed by relativePath+fileSize, play_sessions, cover_overrides, unmatched_files), RoomLibraryRepository, KhelaPreferences DataStore, Hilt DataModule; KhelaDatabaseTest + FileSaveStoreTest + lint green
 
 ## Decisions
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
