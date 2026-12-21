@@ -1,29 +1,138 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>khela — coming soon</title>
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #050506;
-      color: #EDEDF0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    main { text-align: center; padding: 32px; }
-    h1 { margin: 0 0 8px; font-size: 30px; font-weight: 600; letter-spacing: -0.015em; }
-    p { margin: 0; color: #9A9AA6; font-size: 14px; }
-    span { color: #9EF0CB; }
-  </style>
+  <title>khela — Free, open-source retro game emulator for Android</title>
+  <meta name="description" content="khela plays NES through PSP on your Android phone or handheld, with a gamepad-first console shell, visual save states, custom touch controls, and plain-file saves.">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main>
-    <h1><span>khela</span> — coming soon</h1>
-    <p>Free, open source retro game emulator for Android (GPL-3.0-or-later).</p>
-  </main>
+  <div class="page">
+    <header class="nav">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="6" y1="11" x2="10" y2="11"></line>
+          <line x1="8" y1="9" x2="8" y2="13"></line>
+          <line x1="15" y1="12" x2="15.01" y2="12"></line>
+          <line x1="18" y1="10" x2="18.01" y2="10"></line>
+          <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"></path>
+        </svg>
+        <span>khela</span>
+      </a>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#systems">Systems</a>
+          <a href="https://github.com/tanzir71/khela">Source</a>
+        </nav>
+        <a class="btn btn-secondary" href="https://github.com/tanzir71/khela/releases">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download APK</span>
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="meta">Open source &middot; GPL-3.0 &middot; Android</div>
+        <h1>Every console you grew up with, in one calm app</h1>
+        <p class="hero-sub">
+          khela plays NES through PSP on your phone or handheld, with a console-style shell,
+          save states you can see, and touch controls you can shape. Free, no ads, no account.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/tanzir71/khela/releases">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download for Android</span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/tanzir71/khela">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+              <path d="M9 18c-4.51 2-5-2-7-2"></path>
+            </svg>
+            <span>View source on GitHub</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="hero-shot" aria-label="Console shell home screen">
+        <img src="./assets/S02-home-landscape.png" alt="khela console shell home screen showing Continue playing hero card, auto-save preview, and recently played games">
+      </section>
+
+      <section id="features" class="features">
+        <article class="feature-item">
+          <div class="meta">Resume</div>
+          <h2>Plays where you left off</h2>
+          <p>
+            Leaving a game saves it. Coming back picks up the same frame, on any system.
+          </p>
+        </article>
+        <article class="feature-item">
+          <div class="meta">Controls</div>
+          <h2>Gamepads first, touch when you need it</h2>
+          <p>
+            GameSir, 8BitDo and Xbox pads set themselves up, and the touch overlay steps aside.
+            Every touch button can be moved, resized and faded.
+          </p>
+        </article>
+        <article class="feature-item">
+          <div class="meta">Privacy</div>
+          <h2>Your files stay yours</h2>
+          <p>
+            khela reads the folder you pick, matches games by checksum and never downloads games or BIOS files.
+          </p>
+        </article>
+      </section>
+
+      <section class="shots-pair" aria-label="In-game touch controls and layout editor">
+        <figure class="shot-card">
+          <img src="./assets/S05-ingame-touch-landscape.png" alt="In-game landscape view with translucent touch layout and save toast">
+          <figcaption>In game, with a touch layout for each system</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="./assets/S07-controls-editor-landscape.png" alt="Touch layout editor with size, opacity, sticky D-pad and haptics inspector">
+          <figcaption>The layout editor, with sticky D-pad and haptics</figcaption>
+        </figure>
+      </section>
+
+      <section class="phones">
+        <div class="meta">Phones</div>
+        <h2>Browse in portrait, play in landscape</h2>
+        <div class="phone-grid">
+          <img src="./assets/S10-home-portrait.png" alt="Portrait home screen with continue card, recently played row, and systems list">
+          <img src="./assets/S11-library-portrait.png" alt="Portrait library grid with search and system filters">
+          <img src="./assets/S12-game-detail-portrait.png" alt="Portrait game detail page with core info, save states, and sticky Resume bar">
+        </div>
+      </section>
+
+      <section id="systems" class="systems">
+        <div class="meta">Systems</div>
+        <p class="systems-list">
+          NES &middot; SNES &middot; Game Boy &middot; Game Boy Color &middot; Game Boy Advance &middot; Nintendo 64 &middot;
+          Nintendo DS &middot; Mega Drive &middot; Master System &middot; Game Gear &middot; Sega CD &middot;
+          PlayStation &middot; PSP &middot; PC Engine &middot; Neo Geo Pocket &middot; WonderSwan &middot;
+          Atari 2600, 7800 and Lynx &middot; Arcade
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>Free software under GPL-3.0. Bring your own games and BIOS files.</div>
+      <div class="footer-links">
+        <a href="https://github.com/tanzir71/khela">GitHub</a>
+        <a href="https://github.com/tanzir71/khela/blob/main/LICENSE">Licences</a>
+        <a href="https://github.com/tanzir71/khela/releases">Releases</a>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>
