@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M5.1: PadManager (InputManager listener, descriptor merging, brand/glyph detection table, players, activeGlyphs, externalPadConnected, rumble).
+M6.1: Create public repo `tanzir71/khela-cores`, download MVP arm64-v8a (plus debug x86_64) cores from one libretro buildbot date, and publish release `cores-<yyyy-mm-dd>` with `SOURCES.md`.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -22,7 +22,7 @@ M5.1: PadManager (InputManager listener, descriptor merging, brand/glyph detecti
 | M2 Library | done | m2 | M2.1–M2.4 complete |
 | M3 Shell UI | done | m3 | M3.1–M3.4 complete; S01–S04, S08–S12 built + focus walk tests green |
 | M4 Play loop | done | m4 | M4.1–M4.3 complete; 60.0 FPS NES smoke run + save/kill/Resume verified on emulator |
-| M5 Input | in-progress | | Starting M5.1 |
+| M5 Input | done | m5 | M5.1–M5.6 complete; 16/16 INPUT §7 unit tests green; NOT RUN: no physical gamepad |
 | M6 Cores, BIOS, licences | todo | | |
 | M7 Settings, saves, polish | todo | | |
 | M8 Release | todo | | |
@@ -49,6 +49,12 @@ M5.1: PadManager (InputManager listener, descriptor merging, brand/glyph detecti
 - M8.1/M8.2 | done (early, per user request) | dc720a8 | Full README.md with screenshots/systems/build/licences, GitHub repo description/homepage/topics, and static L01 landing page in docs/ (self-hosted Geist woff2, zero JS/trackers); live at https://tanzir71.github.io/khela/ (HTTP 200)
 - M4.2 | done | 0a976df | In-game sidebar S06 (InGameSidebarOverlay: Quick 2×2 tiles with hotkey hints, thumbnail SlotPickerStrip, Speed, Screen, Controls, Display aspect/integer/shader, Core preset/restart/disc picker, Save and exit, Resume, S06IngameSidebarLandscapePreview); assembleGithubDebug + lint green | NOT RUN: android preview render (CLI lacks preview subcommand)
 - M4.3 | done | pending | Auto-save on leave & onStop (SRAM flush + AUTO_SLOT), 5-min periodic SRAM flush, play-time recording, native FrameLayout engine surface host behind ComposeView in MainActivity, GameViewModelTest + ResumePolicyTest green; emulator smoke run verified 60.0 FPS NES launch from Home, S06 sidebar save slot 1 ("Saved to slot 1" toast), onStop AUTO_SLOT save, am kill + force-stop, relaunch showing "Auto-saved just now", and Resume restoring exact frame; tagged m4
+- M5.1 | done | 73b1304 | PadClassifier + AndroidPadManager (InputManager listener, descriptor merging, vendor/name brand & glyph table incl. vendor 0 GameSir, players 1..4, activeGlyphs, externalPadConnected, extraKeys, rumble) + DataStoreBindingStore, PadPreferencesStore, DataStoreTouchLayoutStore + PadClassifierTest (4/4) | NOT RUN: no physical gamepad
+- M5.2 | done | dad5c1e | KeyTranslator (abSwapped before binding, per-pad override > per-system default, positional RetroPad mapping, TriggerHysteresis 0.35/0.25 reading LTRIGGER/BRAKE & RTRIGGER/GAS max, left stick -> D-pad deadzone 0.35 for 2D systems & analog stick for N64/PSP/PS1) + KeyTranslatorTest (5/5)
+- M5.3 | done | ed7d934 | HotkeyEngine (INPUT.md §5 defaults, 150 ms chord window, GameSir rule 3.1 SELECT+START tap < 400 ms on release vs 2 s hold never firing, rule 3.2 never bind Home+D-pad, consumed keys suppressed, extra keys -> QUICK_SAVE/QUICK_LOAD) + HotkeyEngineTest (5/5)
+- M5.4 | done | 1feb88e | Multi-touch TouchOverlay (S05, per-system element sets, 1.25x hit area, sticky D-pad, slide-between, haptics, hide when externalPadConnected && hideWithPad + tap-to-show Menu for 3 s, S05IngameTouchLandscapePreview) + TouchOverlayTest (2/2) | NOT RUN: android preview render (CLI lacks preview subcommand; Studio not running)
+- M5.5 | done | 674f1af | TouchEditorScreen (S07, drag/pinch/sliders/toggles/Reset/Done via TouchLayoutStore, S07ControlsEditorLandscapePreview), ControllersScreen (S13, pad card, live input strip, one-press A check, back-button rows, Player 2 join, GameSir help line, remap flow, S13ControllersLandscapePreview), GamepadInputRouter | NOT RUN: android preview render (CLI lacks preview subcommand)
+- M5.6 | done | 0951980 | In-game pad toast S14 (S14IngameGamepadLandscapePreview), wired PadManager.activeGlyphs -> KhelaTheme, externalPadConnected -> ShellModeResolver, S05 TouchOverlay into GameRoute, S07 touch-editor route, S13 into Settings Controls, rumble stream, and MainActivity key/motion dispatch; assembleGithubDebug + lint + all unit tests green; tagged m5 | NOT RUN: no physical gamepad; android preview render (CLI lacks preview subcommand)
 
 ## Decisions
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
@@ -79,7 +85,12 @@ M5.1: PadManager (InputManager listener, descriptor merging, brand/glyph detecti
 <!-- e.g. cores not 16 KB aligned -->
 
 ## Manual checks for the user (optional, later)
-<!-- Appended in M5: gamepad checklist from INPUT.md §7 -->
+- Gamepad hardware verification (INPUT.md §7 — `NOT RUN: no physical gamepad`):
+  - [ ] Connect a GameSir pad in Android mode → toast S14 ("GameSir ... connected") appears, touch overlay hides, and button legends show Xbox letters.
+  - [ ] On first connection, verify one-press A check ("Press A to check your buttons") detects standard vs A/B-swapped pads.
+  - [ ] Run the 240p-test-mini NES input test and confirm every button, D-pad, and left stick direction registers accurately.
+  - [ ] Press Home in game → sidebar (S06) opens; hold SELECT + START for 2 s → sidebar does NOT open; quick-tap SELECT + START → sidebar opens on release.
+  - [ ] Press back buttons (L4 / R4 if exposed as extra keys, or SELECT + R1 / L1) → quick save and quick load work with toast feedback.
 
 ## Released
 <!-- APK and Pages links -->
