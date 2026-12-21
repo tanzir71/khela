@@ -3,13 +3,13 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M0.1: create the repo (see MILESTONES.md).
+M0.4: design system foundation (DesignTokens, Geist fonts, KhelaTheme, preview-art, TokensPreview).
 
 ## Environment
-- Antigravity version: 
+- Antigravity version: CLI 1.0.15433482
 - Model: Gemini 4 Neon
-- compileSdk / targetSdk / minSdk: / / 26
-- Pinned versions (from libs.versions.toml):
+- compileSdk / targetSdk / minSdk: 37.2 / 37 / 26
+- Pinned versions (from libs.versions.toml): Gradle 9.6.0, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.16, Compose BOM 2026.12.00, Activity Compose 1.13.1, Navigation Compose 2.10.2, Lifecycle 2.11.1, Hilt 2.61, AndroidX Hilt 1.4.0, Room 2.8.5, DataStore 1.3.0, WorkManager 2.12.0, Coroutines 1.10.2, Serialization 1.10.0, Coil 3.7.0, Commons Compress 1.28.0, XZ 1.13, DocumentFile 1.1.0, Palette 1.1.0, JUnit 4.13.2, Turbine 1.2.1, Robolectric 4.18.1
 - LibretroDroid: 0.14.0 (JitPack)
 - libretro-database commit:
 - Cores release (khela-cores): 
@@ -17,7 +17,7 @@ M0.1: create the repo (see MILESTONES.md).
 ## Milestones
 | Milestone | Status | Tag | Notes |
 |---|---|---|---|
-| M0 Scaffold | todo | | |
+| M0 Scaffold | in-progress | | M0.1–M0.3 done |
 | M1 Engine spike | todo | | |
 | M2 Library | todo | | |
 | M3 Shell UI | todo | | |
@@ -28,7 +28,9 @@ M0.1: create the repo (see MILESTONES.md).
 | M8 Release | todo | | |
 
 ## Task log
-<!-- One line per task: M1.2 | done | <sha> | short note | NOT RUN: ... -->
+- M0.1 | done | 9007577 | Public repo tanzir71/khela created and pushed with GPL-3.0 LICENSE, .gitignore, README stub, handoff docs
+- M0.2 | done | — | android init + skills (jetpack-compose-performance, anr-audit-and-fix, android-jni-security, adaptive), SDK 37.2 installed, android describe green
+- M0.3 | done | pending | 11-module Gradle skeleton, pinned libs.versions.toml, Hilt + KSP wired, github flavour, frozen contracts copied verbatim; assembleGithubDebug + lint + testGithubDebugUnitTest green
 
 ## Decisions
 <!-- DECISION: date | what | why | effect on contracts/spec -->
