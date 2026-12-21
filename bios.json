@@ -1,0 +1,10 @@
+{
+  "_comment": "User-supplied BIOS only, checked by MD5 (lower-case). PS1 rows are from docs.libretro.com/library/pcsx_rearmed. M6.4 fills the other systems from each core's docs.libretro.com page. Never guess a hash; leave a system out until verified.",
+  "entries": [
+    { "system": "PSX", "fileName": "scph5501.bin", "md5": "490f666e1afb15b7362b406ed1cea246", "region": "USA", "required": false, "note": "PCSX-ReARMed falls back to its built-in HLE BIOS" },
+    { "system": "PSX", "fileName": "scph7001.bin", "md5": "1e68c231d0896b7eadcad1d7d8e76129", "region": "USA", "required": false, "note": null },
+    { "system": "PSX", "fileName": "scph101.bin", "md5": "6e3735ff4c7dc899ee98981385f6f3d0", "region": "USA", "required": false, "note": "PS one" },
+    { "system": "PSX", "fileName": "scph1001.bin", "md5": "924e392ed05558ffdb115408c263dccf", "region": "USA", "required": false, "note": null }
+  ],
+  "todo": ["SEGA_CD (genesis_plus_gx)", "PCE CD (mednafen_pce_fast)", "LYNX (handy: lynxboot.img)", "NDS firmware (melonds, optional)", "ARCADE neogeo.zip (fbneo)", "ATARI7800 (prosystem, optional)"]
+}

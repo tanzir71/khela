@@ -1,0 +1,37 @@
+# Gradle and build outputs
+.gradle/
+build/
+**/build/
+out/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Android local configuration and secrets
+local.properties
+*.jks
+*.keystore
+*.p12
+
+# Built binaries and fetched native cores
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+engine/src/main/jniLibs/
+
+# Generated metadata database (built at build time)
+metadata/src/main/assets/metadata.sqlite
+
+# IDE files
+.idea/
+*.iml
+.navigation/
+.kotlin/
+
+# OS and local workspace notes
+.DS_Store
+Thumbs.db
+*.hprof
+Claude outputs/
