@@ -522,10 +522,6 @@ class MainViewModel @Inject constructor(
 
     companion object {
         private val systemsWithPendingBiosDocs = setOf(
-            SystemId.SEGA_CD,
-            SystemId.PCE,
-            SystemId.LYNX,
-            SystemId.NDS,
             SystemId.ARCADE,
         )
 

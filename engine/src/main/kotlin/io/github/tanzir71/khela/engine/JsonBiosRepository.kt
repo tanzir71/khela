@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.InputStream
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,18 +41,31 @@ internal data class BiosEntryJson(
 )
 
 @Singleton
-class JsonBiosRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+class JsonBiosRepository internal constructor(
+    private val systemDirProvider: () -> File,
+    private val manifestJsonProvider: () -> String,
+    private val streamOpener: (String) -> InputStream?,
 ) : BiosRepository {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : this(
+        systemDirProvider = { File(context.filesDir, "system") },
+        manifestJsonProvider = {
+            context.assets.open("bios.json").bufferedReader().use { it.readText() }
+        },
+        streamOpener = { uriString ->
+            context.contentResolver.openInputStream(Uri.parse(uriString))
+        },
+    )
 
     private val json = Json { ignoreUnknownKeys = true }
     private val changeSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
 
     private val manifest: BiosManifestJson by lazy {
         runCatching {
-            context.assets.open("bios.json").bufferedReader().use { reader ->
-                json.decodeFromString<BiosManifestJson>(reader.readText())
-            }
+            json.decodeFromString<BiosManifestJson>(manifestJsonProvider())
         }.getOrDefault(BiosManifestJson())
     }
 
@@ -70,7 +84,7 @@ class JsonBiosRepository @Inject constructor(
     }
 
     override val systemDirectory: String
-        get() = File(context.filesDir, "system").apply { mkdirs() }.absolutePath
+        get() = systemDirProvider().apply { mkdirs() }.absolutePath
 
     override fun requirements(system: SystemId): List<BiosRequirement> =
         allRequirements.filter { it.system == system }
@@ -93,7 +107,7 @@ class JsonBiosRepository @Inject constructor(
 
     override suspend fun import(contentUri: String): BiosImportResult = withContext(Dispatchers.IO) {
         try {
-            val bytes = context.contentResolver.openInputStream(Uri.parse(contentUri))?.use { it.readBytes() }
+            val bytes = streamOpener(contentUri)?.use { it.readBytes() }
                 ?: return@withContext BiosImportResult.Failed("Could not read selected file")
             val digest = md5Hex(bytes)
             val match = allRequirements.firstOrNull { it.md5.equals(digest, ignoreCase = true) }
