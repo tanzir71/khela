@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M3.1: Design system components (Lucide vector icons, Button, Chip, ShellTab, TopBar, BottomNav, Legend, GameCard, ListRow, Toggle, SaveSlot, Panel, SegmentedControl, Slider, Toast, AmbientBackground) with previews.
+M3.2: Console and portrait shell scaffolding, shell switching rule, focus/ambient wiring in :app.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -40,7 +40,8 @@ M3.1: Design system components (Lucide vector icons, Button, Chip, ShellTab, Top
 - M2.1 | done | cdec187 | buildMetadataDb compiles libretro-database@2e90a30 (101,695 CRC + 49,358 serial rows) into metadata.sqlite; GameIdentifier with raw/zip/7z header-aware CRC32 + PS1 SYSTEM.CNF & PSP PARAM.SFO serial readers; GameIdentifierTest green
 - M2.2 | done | 006a609 | Room KhelaDatabase (games keyed by relativePath+fileSize, play_sessions, cover_overrides, unmatched_files), RoomLibraryRepository, KhelaPreferences DataStore, Hilt DataModule; KhelaDatabaseTest + FileSaveStoreTest + lint green
 - M2.3 | done | 4e5728e | SafTreeWalker (DocumentsContract + m3u/cue grouping), LibraryScanEngine (incremental + missing preservation), LibraryScanWorker, SafLibraryScanner; LibraryScannerTest with fake DocumentsProvider + lint green
-- M2.4 | done | pending | LibretroThumbnailUrlBuilder, CoverArtRepository (network art toggle + photo picker override), Coil 3 disk cache (150 MB, 150 ms crossfade); LibretroThumbnailUrlBuilderTest + lint green; milestone m2 tagged
+- M2.4 | done | 5b1a4d0 | LibretroThumbnailUrlBuilder, CoverArtRepository (network art toggle + photo picker override), Coil 3 disk cache (150 MB, 150 ms crossfade); LibretroThumbnailUrlBuilderTest + lint green; milestone m2 tagged
+- M3.1 | done | pending | Full designsystem components (KhelaIcons, Button, Chip, SegmentedControl, GameCard, SaveSlotCard, Panel, ListRow, Toggle, Slider, Toast, TopBar, BottomNav, ButtonLegendRow, AmbientBackground) + previews + GlyphLegendTest green | NOT RUN: android preview render (CLI lacks preview subcommand; Studio not running)
 
 ## Decisions
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
