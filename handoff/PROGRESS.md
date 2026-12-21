@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M1.2: LibretroDroid host in :engine (EngineSurface, EmulationSession, SessionFactory) + debug EngineSpikeActivity smoke run on emulator.
+M1.3: SaveStore persistence (SRAM, saveState/loadState slots, AUTO_SLOT on close, setSpeed 2..4) with unit tests and emulator smoke check.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -33,10 +33,11 @@ M1.2: LibretroDroid host in :engine (EngineSurface, EmulationSession, SessionFac
 - M0.3 | done | 9d74aff | 11-module Gradle skeleton, pinned libs.versions.toml, Hilt + KSP wired, github flavour, frozen contracts copied verbatim; assembleGithubDebug + lint + testGithubDebugUnitTest green
 - M0.4 | done | 825e91c | DesignTokens.kt, Geist/Geist Mono v1.10.0 + OFL.txt, KhelaTheme, debug preview-art, TokensPreview; assembleGithubDebug + lint + unit tests green | NOT RUN: android preview render (CLI 1.0.15433482 has no preview subcommand and Android Studio is not running)
 - M0.5 | done | c9eb7d8 | Ledger populated, placeholder docs/index.html published on GitHub Pages (main /docs, HTTP 200 verified), milestone m0 tagged
-- M1.1 | done | pending | fetchSpikeCores (fceumm + mgba arm64-v8a & x86_64) and fetchTestRoms (240p-test-mini v0.23) added; both .so verified in app-github-debug.apk; arm64-v8a sha256 recorded in cores.json
+- M1.1 | done | d96012e | fetchSpikeCores (fceumm + mgba arm64-v8a & x86_64) and fetchTestRoms (240p-test-mini v0.23) added; both .so verified in app-github-debug.apk; arm64-v8a sha256 recorded in cores.json
+- M1.2 | done | pending | KhelaEngineSurface, LibretroInputSink, LibretroEmulationSession, LibretroSessionLauncher + debug EngineSpikeActivity; smoke run on emulator-5554 (API 36.1, -gpu host) booted 240pee.nes (fceumm, 54-60 fps peak when idle) and 240pee_mb.gba (mgba) with verified screen captures; lint + unit tests green
 
 ## Decisions
-<!-- DECISION: date | what | why | effect on contracts/spec -->
+- DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
 
 ## Blocked
 <!-- BLOCKED: task | error | tried | what would unblock -->
