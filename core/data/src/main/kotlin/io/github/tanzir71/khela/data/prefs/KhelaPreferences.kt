@@ -25,6 +25,7 @@ data class AppSettings(
     val setupComplete: Boolean = false,
     val gamesFolderUri: String? = null,
     val saveRootUri: String? = null,
+    val saveRootUseKhelaSubdir: Boolean = false,
     val fetchCoverArt: Boolean = true,
     val autoSaveOnLeave: Boolean = true,
     val hideTouchWithPad: Boolean = true,
@@ -46,6 +47,7 @@ class KhelaPreferences @Inject constructor(
             setupComplete = prefs[KEY_SETUP_COMPLETE] ?: false,
             gamesFolderUri = prefs[KEY_GAMES_FOLDER_URI],
             saveRootUri = prefs[KEY_SAVE_ROOT_URI],
+            saveRootUseKhelaSubdir = prefs[KEY_SAVE_ROOT_USE_KHELA_SUBDIR] ?: false,
             fetchCoverArt = prefs[KEY_FETCH_COVER_ART] ?: true,
             autoSaveOnLeave = prefs[KEY_AUTO_SAVE_ON_LEAVE] ?: true,
             hideTouchWithPad = prefs[KEY_HIDE_TOUCH_WITH_PAD] ?: true,
@@ -74,9 +76,15 @@ class KhelaPreferences @Inject constructor(
         }
     }
 
-    suspend fun setSaveRootUri(uri: String?) {
+    suspend fun setSaveRootUri(uri: String?, useKhelaSubdir: Boolean = false) {
         dataStore.edit {
-            if (uri == null) it.remove(KEY_SAVE_ROOT_URI) else it[KEY_SAVE_ROOT_URI] = uri
+            if (uri == null) {
+                it.remove(KEY_SAVE_ROOT_URI)
+                it[KEY_SAVE_ROOT_USE_KHELA_SUBDIR] = false
+            } else {
+                it[KEY_SAVE_ROOT_URI] = uri
+                it[KEY_SAVE_ROOT_USE_KHELA_SUBDIR] = useKhelaSubdir
+            }
         }
     }
 
@@ -134,6 +142,7 @@ class KhelaPreferences @Inject constructor(
         private val KEY_SETUP_COMPLETE = booleanPreferencesKey("setup_complete")
         private val KEY_GAMES_FOLDER_URI = stringPreferencesKey("games_folder_uri")
         private val KEY_SAVE_ROOT_URI = stringPreferencesKey("save_root_uri")
+        private val KEY_SAVE_ROOT_USE_KHELA_SUBDIR = booleanPreferencesKey("save_root_use_khela_subdir")
         private val KEY_FETCH_COVER_ART = booleanPreferencesKey("fetch_cover_art")
         private val KEY_AUTO_SAVE_ON_LEAVE = booleanPreferencesKey("auto_save_on_leave")
         private val KEY_HIDE_TOUCH_WITH_PAD = booleanPreferencesKey("hide_touch_with_pad")

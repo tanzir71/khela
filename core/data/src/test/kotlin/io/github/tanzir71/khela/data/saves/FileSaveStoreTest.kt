@@ -137,4 +137,126 @@ class FileSaveStoreTest {
         assertArrayEquals(byteArrayOf(9, 9, 9), storeB.readSram(game))
         assertArrayEquals(byteArrayOf(2, 2, 2), storeB.readState(game, 1))
     }
+
+    @Test
+    fun defaultGamesKhelaSubdirReadsWritesDeletesAndMirrorsZipImport() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val localRoot = tempFolder.newFolder("local_saf")
+        val safRoot = tempFolder.newFolder("fake_games_tree")
+        val fakeBackend = FakeFolderSafBackend(safRoot, writable = true)
+        val store = FileSaveStore(context, localRoot, fakeBackend)
+        val treeUri = "content://com.android.externalstorage.documents/tree/primary%3AGames"
+        val game = sampleGame(SystemId.SNES, "Chrono Trigger (USA).sfc")
+
+        assertEquals(
+            "khela/saves/snes/Chrono Trigger (USA).srm",
+            FileSaveStore.resolveSafRelativePath(
+                SavePaths.sramRelativePath(game.system, game.fileName),
+                FileSaveStore.DEFAULT_KHELA_SUBDIR,
+            ),
+        )
+
+        val configured = store.tryEnsureDefaultGamesKhelaRoot(treeUri)
+        assertTrue(configured)
+        assertTrue(store.isUsingSafRoot())
+        assertEquals("khela", store.activeSubFolder())
+        assertEquals(treeUri, store.saveRoot.first())
+        assertTrue(File(safRoot, "khela").isDirectory)
+
+        store.writeSram(game, byteArrayOf(0x11, 0x22, 0x33))
+        store.writeState(game, slot = 2, data = byteArrayOf(4, 5, 6), thumbnailPng = byteArrayOf(7, 8))
+
+        val safSram = File(safRoot, "khela/saves/snes/Chrono Trigger (USA).srm")
+        val safState = File(safRoot, "khela/states/snes/Chrono Trigger (USA).2.state")
+        val safThumb = File(safRoot, "khela/states/snes/Chrono Trigger (USA).2.png")
+        assertTrue(safSram.exists())
+        assertTrue(safState.exists())
+        assertTrue(safThumb.exists())
+        assertArrayEquals(byteArrayOf(0x11, 0x22, 0x33), safSram.readBytes())
+
+        // Even if local file is missing (e.g., synced in from another device via Syncthing), SAF read succeeds
+        SavePaths.sramFile(localRoot, game).delete()
+        assertArrayEquals(byteArrayOf(0x11, 0x22, 0x33), store.readSram(game))
+
+        // Export from store and import into a second store backed by a fresh SAF khela/ tree
+        val zipFile = File(tempFolder.root, "khela-saf-export.zip")
+        // Restore local SRAM so export includes all 3 files
+        store.writeSram(game, byteArrayOf(0x11, 0x22, 0x33))
+        val exported = store.exportAll(zipFile.toURI().toString()).getOrThrow()
+        assertEquals(3, exported)
+
+        val localRoot2 = tempFolder.newFolder("local_saf_2")
+        val safRoot2 = tempFolder.newFolder("fake_games_tree_2")
+        val store2 = FileSaveStore(context, localRoot2, FakeFolderSafBackend(safRoot2, writable = true))
+        assertTrue(store2.tryEnsureDefaultGamesKhelaRoot(treeUri))
+        val imported = store2.importZip(zipFile.toURI().toString()).getOrThrow()
+        assertEquals(3, imported)
+        assertTrue(File(safRoot2, "khela/saves/snes/Chrono Trigger (USA).srm").exists())
+        assertTrue(File(safRoot2, "khela/states/snes/Chrono Trigger (USA).2.state").exists())
+        assertTrue(File(safRoot2, "khela/states/snes/Chrono Trigger (USA).2.png").exists())
+
+        // Deleting removes from both local and SAF khela/
+        store.deleteState(game, 2)
+        assertFalse(safState.exists())
+        assertFalse(safThumb.exists())
+    }
+
+    @Test
+    fun readOnlySafTreeFallsBackCleanlyToAppPrivateRoot() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val localRoot = tempFolder.newFolder("local_fallback")
+        val safRoot = tempFolder.newFolder("readonly_tree")
+        val readOnlyBackend = FakeFolderSafBackend(safRoot, writable = false)
+        val store = FileSaveStore(context, localRoot, readOnlyBackend)
+        val treeUri = "content://com.android.externalstorage.documents/tree/primary%3AReadOnlyGames"
+        val game = sampleGame()
+
+        val configured = store.tryEnsureDefaultGamesKhelaRoot(treeUri)
+        assertFalse(configured)
+        assertFalse(store.isUsingSafRoot())
+        assertNull(store.saveRoot.first())
+
+        store.writeSram(game, byteArrayOf(0x55, 0x66))
+        assertArrayEquals(byteArrayOf(0x55, 0x66), store.readSram(game))
+        assertTrue(SavePaths.sramFile(localRoot, game).exists())
+        assertFalse(File(safRoot, "khela").exists())
+    }
+
+    private class FakeFolderSafBackend(
+        private val rootDir: File,
+        private val writable: Boolean,
+    ) : SafSaveBackend {
+
+        override fun ensureWritableRoot(treeUri: String, subFolder: String?): Boolean {
+            if (!writable) return false
+            val target = if (subFolder.isNullOrBlank()) rootDir else File(rootDir, subFolder)
+            return target.exists() || target.mkdirs()
+        }
+
+        override fun readBytes(treeUri: String, relativePath: String): ByteArray? {
+            val f = File(rootDir, relativePath)
+            return if (f.exists() && f.isFile) f.readBytes() else null
+        }
+
+        override fun writeBytes(treeUri: String, relativePath: String, bytes: ByteArray, mimeType: String): Boolean {
+            if (!writable) return false
+            val f = File(rootDir, relativePath)
+            f.parentFile?.mkdirs()
+            f.writeBytes(bytes)
+            return true
+        }
+
+        override fun delete(treeUri: String, relativePath: String): Boolean =
+            File(rootDir, relativePath).delete()
+
+        override fun lastModified(treeUri: String, relativePath: String): Long? {
+            val f = File(rootDir, relativePath)
+            return if (f.exists() && f.length() > 0L) f.lastModified() else null
+        }
+
+        override fun fileUri(treeUri: String, relativePath: String): String? {
+            val f = File(rootDir, relativePath)
+            return if (f.exists() && f.length() > 0L) Uri.fromFile(f).toString() else null
+        }
+    }
 }

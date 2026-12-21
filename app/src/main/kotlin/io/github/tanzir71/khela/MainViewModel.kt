@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.tanzir71.khela
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.tanzir71.khela.contracts.AUTO_SLOT
 import io.github.tanzir71.khela.contracts.BiosImportResult
 import io.github.tanzir71.khela.contracts.BiosRepository
@@ -60,6 +63,7 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MainViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val libraryRepository: LibraryRepository,
     private val libraryScanner: LibraryScanner,
     private val coverArtRepository: CoverArtRepository,
@@ -269,7 +273,7 @@ class MainViewModel @Inject constructor(
         SettingsUiState(
             selectedSection = section,
             gamesFolderLabel = formatFolderLabel(settings.gamesFolderUri),
-            saveFolderLabel = settings.saveRootUri?.let(::formatFolderLabel) ?: "App storage / saves-root",
+            saveFolderLabel = formatSaveFolderLabel(settings.saveRootUri, settings.saveRootUseKhelaSubdir),
             fetchCoverArt = settings.fetchCoverArt,
             autoSaveOnLeave = settings.autoSaveOnLeave,
             shaderLabel = when (settings.displayShader) {
@@ -302,8 +306,9 @@ class MainViewModel @Inject constructor(
                     libraryScanner.scan()
                 }
             }
-            val savedRoot = preferences.settings.first().saveRootUri
-            saveStore.setSaveRoot(savedRoot)
+            val initialSettings = preferences.settings.first()
+            val subFolder = if (initialSettings.saveRootUseKhelaSubdir) FileSaveStore.DEFAULT_KHELA_SUBDIR else null
+            fileSaveStore.configureSaveRoot(initialSettings.saveRootUri, subFolder)
         }
     }
 
@@ -350,6 +355,16 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             libraryScanner.setRootFolder(uri.toString())
             _permissionLost.value = false
+            // If user has not chosen a custom save folder yet, try creating <Games>/khela/
+            val currentSettings = preferences.settings.first()
+            if (currentSettings.saveRootUri == null) {
+                val created = fileSaveStore.tryEnsureDefaultGamesKhelaRoot(uri.toString())
+                if (created) {
+                    preferences.setSaveRootUri(uri.toString(), useKhelaSubdir = true)
+                } else {
+                    preferences.setSaveRootUri(null, useKhelaSubdir = false)
+                }
+            }
             _setupStep.value = 2
             libraryScanner.scan()
         }
@@ -357,9 +372,18 @@ class MainViewModel @Inject constructor(
 
     fun onSaveFolderPicked(uri: Uri) {
         viewModelScope.launch {
-            preferences.setSaveRootUri(uri.toString())
-            saveStore.setSaveRoot(uri.toString())
-            showBanner("Save folder updated")
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching {
+                appContext.contentResolver.takePersistableUriPermission(uri, flags)
+            }
+            val writable = fileSaveStore.configureSaveRoot(uri.toString(), subFolder = null)
+            if (writable) {
+                preferences.setSaveRootUri(uri.toString(), useKhelaSubdir = false)
+                showBanner("Save folder updated")
+            } else {
+                preferences.setSaveRootUri(null, useKhelaSubdir = false)
+                showBanner("Folder is read-only; using app storage")
+            }
         }
     }
 
@@ -578,6 +602,12 @@ class MainViewModel @Inject constructor(
         private val systemsWithPendingBiosDocs = setOf(
             SystemId.ARCADE,
         )
+
+        fun formatSaveFolderLabel(saveRootUri: String?, useKhelaSubdir: Boolean): String {
+            if (saveRootUri.isNullOrBlank()) return "App storage / saves-root"
+            val base = formatFolderLabel(saveRootUri)
+            return if (useKhelaSubdir) "$base / ${FileSaveStore.DEFAULT_KHELA_SUBDIR}" else base
+        }
 
         fun formatFolderLabel(uriString: String?): String {
             if (uriString.isNullOrBlank()) return "Not chosen"
