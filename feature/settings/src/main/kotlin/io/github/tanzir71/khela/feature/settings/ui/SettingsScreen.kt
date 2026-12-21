@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -37,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.tanzir71.khela.designsystem.ConsoleShellScaffold
+import io.github.tanzir71.khela.designsystem.KhelaChip
 import io.github.tanzir71.khela.designsystem.KhelaColors
 import io.github.tanzir71.khela.designsystem.KhelaIcons
 import io.github.tanzir71.khela.designsystem.KhelaListRow
@@ -194,39 +197,31 @@ fun SettingsScreen(
             onSelectTab = onSelectTab,
             modifier = modifier,
         ) {
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = KhelaSpace.screenEdgePortrait),
                 verticalArrangement = Arrangement.spacedBy(KhelaSpace.s12),
             ) {
-                item(key = "p_header") {
-                    Spacer(Modifier.height(KhelaSpace.s16))
-                    Text("Settings", style = KhelaType.title, color = KhelaColors.TextPrimary)
-                }
-                item(key = "p_nav") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
-                    ) {
-                        for (sec in listOf(SettingsSection.GENERAL, SettingsSection.DISPLAY, SettingsSection.CONTROLS, SettingsSection.SAVES, SettingsSection.ABOUT)) {
-                            val selected = sec == state.selectedSection
-                            Text(
-                                text = sec.label.substringBefore(" "),
-                                style = KhelaType.label,
-                                color = if (selected) KhelaColors.Accent else KhelaColors.TextSecondary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(KhelaRadius.r8))
-                                    .background(if (selected) KhelaColors.Surface2 else Color.Transparent)
-                                    .clickable { onSelectSection(sec) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                            )
-                        }
+                Spacer(Modifier.height(KhelaSpace.s4))
+                Text("Settings", style = KhelaType.title, color = KhelaColors.TextPrimary)
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
+                ) {
+                    items(
+                        items = SettingsSection.entries,
+                        key = { it.name },
+                        contentType = { "section_chip" },
+                    ) { sec ->
+                        KhelaChip(
+                            label = sec.label,
+                            selected = sec == state.selectedSection,
+                            onClick = { onSelectSection(sec) },
+                        )
                     }
                 }
-                item(key = "p_body") {
-                    bodyContent(Modifier.fillMaxWidth())
-                }
+                bodyContent(Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -300,11 +295,14 @@ private fun SettingsSectionBody(
         return
     }
 
+    val uriHandler = LocalUriHandler.current
+
     LazyColumn(
         modifier = modifier,
+        contentPadding = PaddingValues(bottom = KhelaSpace.s24),
         verticalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
     ) {
-        item(key = "sec_title") {
+        item(key = "sec_title", contentType = "header") {
             Text(
                 text = state.selectedSection.label,
                 style = KhelaType.title,
@@ -315,7 +313,7 @@ private fun SettingsSectionBody(
 
         when (state.selectedSection) {
             SettingsSection.GENERAL -> {
-                item(key = "g_folder") {
+                item(key = "g_folder", contentType = "row") {
                     KhelaListRow(
                         title = "Games folder",
                         leadingIcon = KhelaIcons.Folder,
@@ -323,7 +321,7 @@ private fun SettingsSectionBody(
                         onClick = onChooseGamesFolder,
                     )
                 }
-                item(key = "g_rescan") {
+                item(key = "g_rescan", contentType = "row") {
                     KhelaListRow(
                         title = "Rescan library",
                         subtitle = "Check for new or moved files",
@@ -332,7 +330,7 @@ private fun SettingsSectionBody(
                         onClick = onRescanLibrary,
                     )
                 }
-                item(key = "g_art") {
+                item(key = "g_art", contentType = "row") {
                     KhelaListRow(
                         title = "Fetch cover art",
                         subtitle = "Download box art from libretro-thumbnails on device",
@@ -340,17 +338,17 @@ private fun SettingsSectionBody(
                         trailing = RowTrailing.Toggle(state.fetchCoverArt, onToggleFetchArt),
                     )
                 }
-                item(key = "g_lang") {
+                item(key = "g_lang", contentType = "row") {
                     KhelaListRow(
                         title = "Language",
                         leadingIcon = KhelaIcons.Settings,
-                        trailing = RowTrailing.Value("System default"),
+                        trailing = RowTrailing.Value("System default · English"),
                     )
                 }
             }
 
             SettingsSection.DISPLAY -> {
-                item(key = "d_shader") {
+                item(key = "d_shader", contentType = "row") {
                     KhelaListRow(
                         title = "Video filter",
                         leadingIcon = KhelaIcons.Monitor,
@@ -358,7 +356,7 @@ private fun SettingsSectionBody(
                         onClick = onCycleShader,
                     )
                 }
-                item(key = "d_aspect") {
+                item(key = "d_aspect", contentType = "row") {
                     KhelaListRow(
                         title = "Aspect ratio",
                         leadingIcon = KhelaIcons.Layers,
@@ -366,7 +364,7 @@ private fun SettingsSectionBody(
                         onClick = onCycleAspect,
                     )
                 }
-                item(key = "d_int") {
+                item(key = "d_int", contentType = "row") {
                     KhelaListRow(
                         title = "Integer scaling",
                         subtitle = "Keep pixel sizes uniform with black borders",
@@ -377,7 +375,7 @@ private fun SettingsSectionBody(
             }
 
             SettingsSection.AUDIO -> {
-                item(key = "a_latency") {
+                item(key = "a_latency", contentType = "row") {
                     KhelaListRow(
                         title = "Low-latency audio",
                         subtitle = "Prefer AAudio / Oboe fast path when supported",
@@ -388,7 +386,7 @@ private fun SettingsSectionBody(
             }
 
             SettingsSection.CONTROLS -> {
-                item(key = "c_pads") {
+                item(key = "c_pads", contentType = "row") {
                     KhelaListRow(
                         title = "Controllers",
                         subtitle = "Manage connected gamepads, prompts and back buttons",
@@ -397,7 +395,7 @@ private fun SettingsSectionBody(
                         onClick = onOpenControllers,
                     )
                 }
-                item(key = "c_hide") {
+                item(key = "c_hide", contentType = "row") {
                     KhelaListRow(
                         title = "Hide touch controls while connected",
                         leadingIcon = KhelaIcons.Gamepad2,
@@ -407,7 +405,7 @@ private fun SettingsSectionBody(
             }
 
             SettingsSection.SAVES -> {
-                item(key = "s_folder") {
+                item(key = "s_folder", contentType = "row") {
                     KhelaListRow(
                         title = "Save folder",
                         leadingIcon = KhelaIcons.Folder,
@@ -415,14 +413,14 @@ private fun SettingsSectionBody(
                         onClick = onChooseSaveFolder,
                     )
                 }
-                item(key = "s_auto") {
+                item(key = "s_auto", contentType = "row") {
                     KhelaListRow(
                         title = "Auto-save when leaving a game",
                         leadingIcon = KhelaIcons.History,
                         trailing = RowTrailing.Toggle(state.autoSaveOnLeave, onToggleAutoSave),
                     )
                 }
-                item(key = "s_export") {
+                item(key = "s_export", contentType = "row") {
                     KhelaListRow(
                         title = "Export all saves",
                         subtitle = "Zip of saves, states and screenshots",
@@ -431,7 +429,7 @@ private fun SettingsSectionBody(
                         onClick = onExportSaves,
                     )
                 }
-                item(key = "s_import") {
+                item(key = "s_import", contentType = "row") {
                     KhelaListRow(
                         title = "Import saves zip",
                         subtitle = "Merges without overwriting newer files",
@@ -440,7 +438,7 @@ private fun SettingsSectionBody(
                         onClick = onImportSaves,
                     )
                 }
-                item(key = "s_tip") {
+                item(key = "s_tip", contentType = "tip") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -464,23 +462,17 @@ private fun SettingsSectionBody(
                         )
                     }
                 }
-                item(key = "s_cloud_hdr") {
+                item(key = "s_cloud_hdr", contentType = "sub_header") {
                     Row(
                         modifier = Modifier.padding(top = KhelaSpace.s12),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
                     ) {
                         Text("Cloud sync", style = KhelaType.heading, color = KhelaColors.TextPrimary)
-                        Box(
-                            modifier = Modifier
-                                .border(1.dp, KhelaColors.LineStrong, RoundedCornerShape(percent = 50))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text("V1.1", style = KhelaType.meta, color = KhelaColors.TextSecondary)
-                        }
+                        VersionPill("v1.1")
                     }
                 }
-                item(key = "s_webdav") {
+                item(key = "s_webdav", contentType = "row") {
                     KhelaListRow(
                         title = "WebDAV",
                         subtitle = "Nextcloud, NAS or any WebDAV server",
@@ -492,19 +484,28 @@ private fun SettingsSectionBody(
             }
 
             SettingsSection.ACHIEVEMENTS -> {
-                item(key = "ach_v11") {
+                item(key = "ach_hdr", contentType = "sub_header") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
+                    ) {
+                        Text("RetroAchievements", style = KhelaType.heading, color = KhelaColors.TextPrimary)
+                        VersionPill("v1.1")
+                    }
+                }
+                item(key = "ach_v11", contentType = "row") {
                     KhelaListRow(
-                        title = "RetroAchievements",
-                        subtitle = "Opt-in token sign-in and hardcore mode planned for v1.1",
+                        title = "RetroAchievements account",
+                        subtitle = "Opt-in token sign-in and hardcore mode planned for v1.1. No account is needed to play.",
                         leadingIcon = KhelaIcons.Trophy,
-                        trailing = RowTrailing.Value("v1.1"),
+                        trailing = RowTrailing.Value("Not set"),
                         enabled = false,
                     )
                 }
             }
 
             SettingsSection.ABOUT -> {
-                item(key = "ab_app") {
+                item(key = "ab_app", contentType = "row") {
                     KhelaListRow(
                         title = "khela ${state.appVersion}",
                         subtitle = "Free, open source retro emulator (GPL-3.0-or-later). No ads, accounts or analytics.",
@@ -512,8 +513,11 @@ private fun SettingsSectionBody(
                         trailing = RowTrailing.Value("GPL-3.0"),
                     )
                 }
-                items(state.licenceEntries, key = { it.name }) { entry ->
-                    val uriHandler = LocalUriHandler.current
+                items(
+                    items = state.licenceEntries,
+                    key = { it.name },
+                    contentType = { "licence_row" },
+                ) { entry ->
                     KhelaListRow(
                         title = entry.name,
                         subtitle = entry.detail,
@@ -525,6 +529,17 @@ private fun SettingsSectionBody(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VersionPill(label: String) {
+    Box(
+        modifier = Modifier
+            .border(1.dp, KhelaColors.LineStrong, RoundedCornerShape(percent = 50))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        Text(label, style = KhelaType.meta, color = KhelaColors.TextSecondary)
     }
 }
 
