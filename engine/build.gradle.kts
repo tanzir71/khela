@@ -38,11 +38,15 @@ kotlin {
 
 dependencies {
     api(project(":core:contracts"))
+    implementation(project(":core:data"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.libretrodroid)
+    implementation(libs.commons.compress)
+    implementation(libs.tukaani.xz)
+    implementation(libs.androidx.documentfile)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
@@ -100,5 +104,19 @@ val fetchSpikeCores = tasks.register("fetchSpikeCores") {
 
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
     dependsOn(fetchSpikeCores)
+}
+
+val syncManifestAssets = tasks.register<Copy>("syncManifestAssets") {
+    group = "khela"
+    description = "Copy root cores.json and bios.json into engine assets."
+    from(rootProject.file("cores.json"), rootProject.file("bios.json"))
+    into(file("src/main/assets"))
+}
+
+tasks.matching {
+    (it.name.startsWith("merge") && it.name.endsWith("Assets")) ||
+        it.name.contains("lint", ignoreCase = true)
+}.configureEach {
+    dependsOn(syncManifestAssets)
 }
 

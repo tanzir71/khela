@@ -22,8 +22,10 @@ local.properties
 engine/src/main/jniLibs/
 engine/src/debug/jniLibs/
 
-# Generated metadata database (built at build time)
+# Generated metadata database and synced manifests (built at build time)
 metadata/src/main/assets/metadata.sqlite
+engine/src/main/assets/cores.json
+engine/src/main/assets/bios.json
 
 # IDE files
 .idea/

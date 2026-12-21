@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M4.1: Wire library -> game play loop (SessionFactory, disc/cartridge cache staging, GameScreen S05 without overlay yet).
+M4.2: In-game sidebar S06 (Quick/Controls/Display/Core tabs, 2×2 quick tiles, state slot picker with thumbnails, Speed, Screen, Core preset/restart/disc picker, Save and exit, Resume).
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -44,7 +44,9 @@ M4.1: Wire library -> game play loop (SessionFactory, disc/cartridge cache stagi
 - M3.1 | done | 82cb49e | Full designsystem components (KhelaIcons, Button, Chip, SegmentedControl, GameCard, SaveSlotCard, Panel, ListRow, Toggle, Slider, Toast, TopBar, BottomNav, ButtonLegendRow, AmbientBackground) + previews + GlyphLegendTest green | NOT RUN: android preview render (CLI lacks preview subcommand; Studio not running)
 - M3.2 | done | 042b438 | ConsoleShellScaffold, PortraitShellScaffold, ShellModeResolver (SPEC §2 switching rule + handheld/TV detection), PreviewFakeData, ShellModeResolverTest + lint green
 - M3.3 | done | adcb01a | Home (S02/S10), Library (S03/S11), Game Detail (S04/S12) screens with @Previews; FocusWalkTest (S02 + S03 D-pad focus walk) + LibraryScannerTest (fixed Android 15 4-arg DocumentsProvider query) + lint green | NOT RUN: android preview render (CLI lacks preview subcommand)
-- M3.4 | done | pending | Setup (S01), Systems & BIOS (S08), Settings (S09) screens with @Previews; assembleGithubDebug + lint green; milestone m3 tagged | NOT RUN: android preview render (CLI lacks preview subcommand)
+- M3.4 | done | ccfc2eb | Setup (S01), Systems & BIOS (S08), Settings (S09) screens with @Previews; assembleGithubDebug + lint green; milestone m3 tagged | NOT RUN: android preview render (CLI lacks preview subcommand)
+- M4.1 | done | pending | Wired library → detail → game play loop: RunCacheManager (4 GB LRU, zip/7z/m3u/cue staging), ResumePolicy + tests, JsonCoreRegistry, JsonBiosRepository, DefaultSessionFactory, EngineBridge, GameViewModel, GameScreen, MainViewModel, KhelaApp NavHost; assembleGithubDebug + lint + unit tests green
+- M8.1/M8.2 | done (early, per user request) | pending | Full README.md with screenshots/systems/build/licences, GitHub repo description/homepage/topics, and static L01 landing page in docs/ (self-hosted Geist woff2, zero JS/trackers)
 
 ## Decisions
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
