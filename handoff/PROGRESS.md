@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M0.4: design system foundation (DesignTokens, Geist fonts, KhelaTheme, preview-art, TokensPreview).
+M0.5: ledger completion, placeholder docs/index.html, enable GitHub Pages, tag m0.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -30,7 +30,8 @@ M0.4: design system foundation (DesignTokens, Geist fonts, KhelaTheme, preview-a
 ## Task log
 - M0.1 | done | 9007577 | Public repo tanzir71/khela created and pushed with GPL-3.0 LICENSE, .gitignore, README stub, handoff docs
 - M0.2 | done | — | android init + skills (jetpack-compose-performance, anr-audit-and-fix, android-jni-security, adaptive), SDK 37.2 installed, android describe green
-- M0.3 | done | pending | 11-module Gradle skeleton, pinned libs.versions.toml, Hilt + KSP wired, github flavour, frozen contracts copied verbatim; assembleGithubDebug + lint + testGithubDebugUnitTest green
+- M0.3 | done | 9d74aff | 11-module Gradle skeleton, pinned libs.versions.toml, Hilt + KSP wired, github flavour, frozen contracts copied verbatim; assembleGithubDebug + lint + testGithubDebugUnitTest green
+- M0.4 | done | pending | DesignTokens.kt, Geist/Geist Mono v1.10.0 + OFL.txt, KhelaTheme, debug preview-art, TokensPreview; assembleGithubDebug + lint + unit tests green | NOT RUN: android preview render (CLI 1.0.15433482 has no preview subcommand and Android Studio is not running)
 
 ## Decisions
 <!-- DECISION: date | what | why | effect on contracts/spec -->

@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.tanzir71.khela.designsystem.KhelaColors
+import io.github.tanzir71.khela.designsystem.KhelaTheme
+import io.github.tanzir71.khela.designsystem.KhelaType
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -20,16 +22,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF050506)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "khela",
-                    color = Color(0xFFEDEDF0),
-                )
+            KhelaTheme {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(KhelaColors.BgBase),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "khela",
+                        style = KhelaType.display,
+                        color = KhelaColors.TextPrimary,
+                    )
+                }
             }
         }
     }
