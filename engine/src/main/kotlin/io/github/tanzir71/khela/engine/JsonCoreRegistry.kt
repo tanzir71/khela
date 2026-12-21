@@ -39,18 +39,35 @@ internal data class CoreEntryJson(
 )
 
 @Singleton
-class JsonCoreRegistry @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val preferences: KhelaPreferences,
+class JsonCoreRegistry internal constructor(
+    private val nativeLibraryDirProvider: () -> String,
+    private val manifestJsonProvider: () -> String,
+    private val selectedCoreIdFlow: (SystemId) -> Flow<String?>,
+    private val saveSelectedCoreId: suspend (SystemId, String) -> Unit,
+    private val selectedPresetFlow: (SystemId) -> Flow<Preset>,
+    private val saveSelectedPreset: suspend (SystemId, Preset) -> Unit,
 ) : CoreRegistry {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        preferences: KhelaPreferences,
+    ) : this(
+        nativeLibraryDirProvider = { context.applicationInfo.nativeLibraryDir },
+        manifestJsonProvider = {
+            context.assets.open("cores.json").bufferedReader().use { it.readText() }
+        },
+        selectedCoreIdFlow = preferences::selectedCoreId,
+        saveSelectedCoreId = preferences::setSelectedCoreId,
+        selectedPresetFlow = preferences::selectedPreset,
+        saveSelectedPreset = preferences::setSelectedPreset,
+    )
 
     private val json = Json { ignoreUnknownKeys = true }
 
     private val entries: List<CoreEntryJson> by lazy {
         runCatching {
-            context.assets.open("cores.json").bufferedReader().use { reader ->
-                json.decodeFromString<CoresManifestJson>(reader.readText()).cores
-            }
+            json.decodeFromString<CoresManifestJson>(manifestJsonProvider()).cores
         }.getOrDefault(emptyList())
     }
 
@@ -76,7 +93,7 @@ class JsonCoreRegistry @Inject constructor(
         parsedCores.filter { system in it.systems }
 
     override fun selected(system: SystemId): Flow<CoreInfo> =
-        preferences.selectedCoreId(system).map { savedId ->
+        selectedCoreIdFlow(system).map { savedId ->
             val candidates = coresFor(system)
             candidates.firstOrNull { it.id == savedId }
                 ?: defaultCoreFor(system)
@@ -85,18 +102,18 @@ class JsonCoreRegistry @Inject constructor(
 
     override suspend fun select(system: SystemId, coreId: String) {
         if (coresFor(system).any { it.id == coreId }) {
-            preferences.setSelectedCoreId(system, coreId)
+            saveSelectedCoreId(system, coreId)
         }
     }
 
-    override fun preset(system: SystemId): Flow<Preset> = preferences.selectedPreset(system)
+    override fun preset(system: SystemId): Flow<Preset> = selectedPresetFlow(system)
 
     override suspend fun setPreset(system: SystemId, preset: Preset) {
-        preferences.setSelectedPreset(system, preset)
+        saveSelectedPreset(system, preset)
     }
 
     override fun corePath(core: CoreInfo): String =
-        File(context.applicationInfo.nativeLibraryDir, core.soFileName).absolutePath
+        File(nativeLibraryDirProvider(), core.soFileName).absolutePath
 
     override fun variables(core: CoreInfo, preset: Preset): Map<String, String> {
         val raw = entries.firstOrNull { it.id == core.id } ?: return emptyMap()

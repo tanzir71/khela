@@ -26,7 +26,15 @@
       "sourceCommit": "fb919fb6fa881aaa6279b765d480220579e5c606",
       "buildDate": "2026-12-21",
       "sha256": "dd8d04bbd203abde4559d53e878c9937a8a9d862eb95dd0d67d9719dca509666",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "fceumm_sndquality": "Low"
+        },
+        "balanced": {},
+        "accurate": {
+          "fceumm_sndquality": "Very High"
+        }
+      },
       "sha256X86_64": "9791d77d1674db2736342165c8035005cf1b7dbd41ae734e5f293d602137ef0d"
     },
     {
@@ -43,7 +51,11 @@
       "sourceCommit": "db07fcfce64cb09e95b4c61bff39d94c457eeddb",
       "buildDate": "2026-12-21",
       "sha256": "07eb9f3cefa264ce8f4d1b9f0abc3ae4bf3ee2adcfafa64f05ceff42b4b985cc",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "bd3827140efa663f21f74bdf920a8f72f46f22a9dd9964c14a89ea50c2d72f0c"
     },
     {
@@ -60,7 +72,16 @@
       "sourceCommit": "af870e0e46e02c64818d02db221040cc06d4aafc",
       "buildDate": "2026-12-21",
       "sha256": "59a0f4c1c5067467e6ef132a6764da2758f7687e05ee3c2d386cfbade99951c5",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "snes9x_audio_interpolation": "linear"
+        },
+        "balanced": {},
+        "accurate": {
+          "snes9x_audio_interpolation": "sinc",
+          "snes9x_hires_blend": "merge"
+        }
+      },
       "sha256X86_64": "823f9e2840bdc2ab0f8d4be593f24b1874d99435710fc900fc8d1bf4eaeff5e9"
     },
     {
@@ -78,7 +99,16 @@
       "sourceCommit": "c0d68b5558324305da54bd5d1a31af66c4b0bf5a",
       "buildDate": "2026-12-21",
       "sha256": "ffb23d35691e11df111ae1110320fb7086342bab66a9585e367755d6f5409c3c",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "gambatte_gbc_color_correction_mode": "fast"
+        },
+        "balanced": {},
+        "accurate": {
+          "gambatte_gbc_color_correction_mode": "accurate",
+          "gambatte_mix_frames": "accurate"
+        }
+      },
       "sha256X86_64": "f0cc635e716ea9c49389fbf840e0b51606dea4bacb6b952d328cfe36611654d4"
     },
     {
@@ -95,7 +125,17 @@
       "sourceCommit": "0756cfb071bf1031b60777cfa02efa360a015c32",
       "buildDate": "2026-12-21",
       "sha256": "a1ff030b245016dea59a8cb56d56d7810491af07bc11a1b20ac4dce2908194be",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "mgba_frameskip": "1",
+          "mgba_idle_optimization": "Detect and Remove"
+        },
+        "balanced": {},
+        "accurate": {
+          "mgba_frameskip": "0",
+          "mgba_idle_optimization": "Don't Remove"
+        }
+      },
       "sha256X86_64": "712643e18990e6e9d8e4d61b2444f89567a4a2aeb1f4faed7cfb6cc77ca8a8b2"
     },
     {
@@ -112,7 +152,20 @@
       "sourceCommit": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea",
       "buildDate": "2026-12-21",
       "sha256": "41e3733bab6c5cda6e6d883c7599635f2e05285572d6a7e68d8b3f95c5df2815",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "mupen64plus-43screensize": "320x240",
+          "mupen64plus-ThreadedRenderer": "True",
+          "mupen64plus-BilinearMode": "standard"
+        },
+        "balanced": {},
+        "accurate": {
+          "mupen64plus-43screensize": "960x720",
+          "mupen64plus-BilinearMode": "3point",
+          "mupen64plus-EnableFBEmulation": "True",
+          "mupen64plus-EnableLODEmulation": "True"
+        }
+      },
       "sha256X86_64": "66594c1058a5eea03037bd07f112e29a61c48055c4fd35f9f95ff66735be38c1"
     },
     {
@@ -129,7 +182,18 @@
       "sourceCommit": "4081e8358e66f1ea11879560be6b813dfeaab75a",
       "buildDate": "2026-12-21",
       "sha256": "4fe3b85a39ee804dd22c9602cb36cddfb5752eaf4db11e3dae6391c68bdbcb3d",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "melonds_jit_enable": "enabled",
+          "melonds_threaded_renderer": "enabled",
+          "melonds_audio_interpolation": "None"
+        },
+        "balanced": {},
+        "accurate": {
+          "melonds_threaded_renderer": "disabled",
+          "melonds_audio_interpolation": "Cubic"
+        }
+      },
       "sha256X86_64": "1319cf3811721ce37f6f2fb45ab43ff2d1289900e9825832c3a4a4f002b9063e"
     },
     {
@@ -146,7 +210,19 @@
       "sourceCommit": "95b4d798731caa809125b6c3c11d17cc332ff6ef",
       "buildDate": "2026-12-21",
       "sha256": "d4c4147f6cec697011815b456ed458f34aa0b711864f1c533234cb42230612e2",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "desmume_cpu_mode": "jit",
+          "desmume_frameskip": "1",
+          "desmume_internal_resolution": "256x192"
+        },
+        "balanced": {},
+        "accurate": {
+          "desmume_frameskip": "0",
+          "desmume_internal_resolution": "512x384",
+          "desmume_color_depth": "32-bit"
+        }
+      },
       "sha256X86_64": "6631888ca70026cebe0235ce189ebede8f1b0d3ec97dc582fd16de6ef581129b"
     },
     {
@@ -166,7 +242,18 @@
       "sourceCommit": "51348f65738b0c75f4b8b4488fbc67645e3769af",
       "buildDate": "2026-12-21",
       "sha256": "20723c106d23177dc38f69b1415021ed7acec0ac54927dca3cbb0e20937692e1",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "genesis_plus_gx_frameskip": "auto",
+          "genesis_plus_gx_ym2612": "mame (ym2612)"
+        },
+        "balanced": {},
+        "accurate": {
+          "genesis_plus_gx_frameskip": "disabled",
+          "genesis_plus_gx_ym2612": "nuked (ym2612)",
+          "genesis_plus_gx_ym2413_core": "nuked"
+        }
+      },
       "sha256X86_64": "f943eeb7226233fd5825a2a9d22f7765ecc0217e4bddefefae25d0fe0c4a60e6"
     },
     {
@@ -185,7 +272,11 @@
       "sourceCommit": "dbdec263599e9aed2a845899ee7e2c32ee74ef0c",
       "buildDate": "2026-12-21",
       "sha256": "adf2bdb6c9744106f56bd5db8d3af65784fe4956610d9b2027e06731d4a49740",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "1d9b09869dc77e9a69b4c669566cdcc2cc7e3b104278ab1922b1a9dadc73b447"
     },
     {
@@ -202,7 +293,18 @@
       "sourceCommit": "e18c57469424764a191275868fa292da5899cb42",
       "buildDate": "2026-12-21",
       "sha256": "df01c36860babc2033d15b54a871aa5495bd676e8954c244cf238393f46ff723",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "pcsx_rearmed_frameskip_type": "Auto",
+          "pcsx_rearmed_gpu_thread_rendering": "enabled"
+        },
+        "balanced": {},
+        "accurate": {
+          "pcsx_rearmed_frameskip_type": "disabled",
+          "pcsx_rearmed_spu_interpolation": "Gaussian",
+          "pcsx_rearmed_dithering": "enabled"
+        }
+      },
       "sha256X86_64": "57a6da7a555784dd957dc383c5b3dca13272875ad1de5081475747f03240b48f"
     },
     {
@@ -219,7 +321,19 @@
       "sourceCommit": "0e58788ab10521f18a96c5b0a956589044a7c6c1",
       "buildDate": "2026-12-21",
       "sha256": "1668e2cb74186dda472ac78e803fce395f07e330d7fb9c3f0c5458e0472adf4e",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "beetle_psx_hw_internal_resolution": "1x(native)",
+          "beetle_psx_hw_cpu_dynarec": "execute",
+          "beetle_psx_hw_pgxp_mode": "disabled"
+        },
+        "balanced": {},
+        "accurate": {
+          "beetle_psx_hw_internal_resolution": "2x",
+          "beetle_psx_hw_pgxp_mode": "memory only",
+          "beetle_psx_hw_pgxp_texture": "enabled"
+        }
+      },
       "sha256X86_64": "dfbd41587b9b2fe7d3704f23e7da2babc86f4bb3919e71695998f8e07154193c"
     },
     {
@@ -236,7 +350,20 @@
       "sourceCommit": "ee224a78aaec4f103eb1fc0cc41f6273b3336f10",
       "buildDate": "2026-12-21",
       "sha256": "ff3376a9ab98afce330b1b7ad17c8e895e3807a3344967b11388c70d06c35564",
-      "presets": {},
+      "presets": {
+        "fast": {
+          "ppsspp_internal_resolution": "480x272",
+          "ppsspp_auto_frameskip": "enabled",
+          "ppsspp_frameskip": "1"
+        },
+        "balanced": {},
+        "accurate": {
+          "ppsspp_internal_resolution": "1440x816",
+          "ppsspp_auto_frameskip": "disabled",
+          "ppsspp_frameskip": "0",
+          "ppsspp_texture_anisotropic_filtering": "4x"
+        }
+      },
       "sha256X86_64": "02f29606ab99763b03f741441716d77d0f0e907c9496ce69d35276b145c09c62"
     },
     {
@@ -253,7 +380,11 @@
       "sourceCommit": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
       "buildDate": "2026-12-21",
       "sha256": "1e6c2bd185203b652eca55f4b34178ab97f43213532d810efaae2155f37be52b",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "8185e5470fa344a3273d92afe05761acec8b3623b0c5ba79b2aa245f2fe4339b"
     },
     {
@@ -270,7 +401,11 @@
       "sourceCommit": "a50d5ac288a81f2104ddf43195a4efdd15c72227",
       "buildDate": "2026-12-21",
       "sha256": "f00e0c5b4915d1d3c0e671aeacfc400dfc4cae018968b50de7212e379421aa47",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "c5eff9e6fa4b592fb60a31623602378727769c63450201f6b7eb8d75a89c382f"
     },
     {
@@ -287,7 +422,11 @@
       "sourceCommit": "4b01295838ea89e3f1355bbe4cb5cf98aa6108cd",
       "buildDate": "2026-12-21",
       "sha256": "ffa49f8984a9afc72af507cab13a50a34fd1c22f035e2f35b4120747a69a29b7",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "779bd1fa6f3c9c0792951007fd136ca3bc4a8d4d6f96b36357feb2d15b1b2b9e"
     },
     {
@@ -304,7 +443,11 @@
       "sourceCommit": "56a6dda7eea057c8432fee68f78f828b50a6197b",
       "buildDate": "2026-12-21",
       "sha256": "4ba3859ee83e21d554d78c0b8fa9cc77e7a45bc776ad1d4aeaa91ba45f58698c",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "6dd8edd4cacd24034a99ef6c92ca39b5cbb07d1c64713f8c5be45b035467afe3"
     },
     {
@@ -321,7 +464,11 @@
       "sourceCommit": "8a88014287c7a01cd568067e5a557d0a2b2a051f",
       "buildDate": "2026-12-21",
       "sha256": "87335c02fdfb0c45d2a386b5f8d2ee6c220115f69ba9a0b7a9949aa7fb85bf55",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "9e4591af5d0dca3d2aec4065b2b079723fa92667d31e12de7242fe7ae3beb7a2"
     },
     {
@@ -338,7 +485,11 @@
       "sourceCommit": "bc55d462f0b2d6b073ea93dc552ebd73cec60fd1",
       "buildDate": "2026-12-21",
       "sha256": "7b61e69b97499b04f0c8a06dff4352282e2cd2075050897f21044e00ce863af3",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "fe735fce6e529a377d2016de50e183d57b79b11d8685a32019bf049773c2b8be"
     },
     {
@@ -355,7 +506,11 @@
       "sourceCommit": "6e5e7a8d9d2845bef07c22f582212b5df06e7aa4",
       "buildDate": "2026-12-21",
       "sha256": "ef7b8e2f00efa39124273e0dbbcfbb35fab615aa2fed447911432eea51297049",
-      "presets": {},
+      "presets": {
+        "fast": {},
+        "balanced": {},
+        "accurate": {}
+      },
       "sha256X86_64": "e96b71ec114306e19c119e332c08b3dd2e7784620b5d63a80913d8878d4d4513"
     }
   ]
