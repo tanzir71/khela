@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M6.1: Create public repo `tanzir71/khela-cores`, download MVP arm64-v8a (plus debug x86_64) cores from one libretro buildbot date, and publish release `cores-<yyyy-mm-dd>` with `SOURCES.md`.
+M6.2: Replace `fetchSpikeCores` with `fetchCores` in `engine/build.gradle.kts` with SHA-256 and licence verification against `tanzir71/khela-cores`.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -12,7 +12,7 @@ M6.1: Create public repo `tanzir71/khela-cores`, download MVP arm64-v8a (plus de
 - Pinned versions (from libs.versions.toml): Gradle 9.6.0, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.16, Compose BOM 2026.12.00, Activity Compose 1.13.1, Navigation Compose 2.10.2, Lifecycle 2.11.1, Hilt 2.61, AndroidX Hilt 1.4.0, Room 2.8.5, DataStore 1.3.0, WorkManager 2.12.0, Coroutines 1.10.2, Serialization 1.10.0, Coil 3.7.0, Commons Compress 1.28.0, XZ 1.13, DocumentFile 1.1.0, Palette 1.1.0, JUnit 4.13.2, Turbine 1.2.1, Robolectric 4.18.1
 - LibretroDroid: 0.14.0 (JitPack)
 - libretro-database commit: 2e90a30e1d9c97d254d4a8cf1a73c0c92a33c6d8
-- Cores release (khela-cores): 
+- Cores release (khela-cores): `cores-2026-12-21` (https://github.com/tanzir71/khela-cores/releases/tag/cores-2026-12-21)
 
 ## Milestones
 | Milestone | Status | Tag | Notes |
@@ -55,8 +55,10 @@ M6.1: Create public repo `tanzir71/khela-cores`, download MVP arm64-v8a (plus de
 - M5.4 | done | 1feb88e | Multi-touch TouchOverlay (S05, per-system element sets, 1.25x hit area, sticky D-pad, slide-between, haptics, hide when externalPadConnected && hideWithPad + tap-to-show Menu for 3 s, S05IngameTouchLandscapePreview) + TouchOverlayTest (2/2) | NOT RUN: android preview render (CLI lacks preview subcommand; Studio not running)
 - M5.5 | done | 674f1af | TouchEditorScreen (S07, drag/pinch/sliders/toggles/Reset/Done via TouchLayoutStore, S07ControlsEditorLandscapePreview), ControllersScreen (S13, pad card, live input strip, one-press A check, back-button rows, Player 2 join, GameSir help line, remap flow, S13ControllersLandscapePreview), GamepadInputRouter | NOT RUN: android preview render (CLI lacks preview subcommand)
 - M5.6 | done | 0951980 | In-game pad toast S14 (S14IngameGamepadLandscapePreview), wired PadManager.activeGlyphs -> KhelaTheme, externalPadConnected -> ShellModeResolver, S05 TouchOverlay into GameRoute, S07 touch-editor route, S13 into Settings Controls, rumble stream, and MainActivity key/motion dispatch; assembleGithubDebug + lint + all unit tests green; tagged m5 | NOT RUN: no physical gamepad; android preview render (CLI lacks preview subcommand)
+- M6.1 | done | pending | Created public repo tanzir71/khela-cores and published release cores-2026-12-21 with all 20 MVP cores (arm64-v8a + debug x86_64), SOURCES.md, and verbatim FBNEO_LICENSE.txt + MAME_LICENSE.txt; verified FBNeo, mupen64plus_next_gles3 (GPL-2.0-or-later), and pcsx_rearmed (GPL-2.0-or-later) upstream licences; populated cores.json with release tag, buildDate, sourceCommit, sha256, and sha256X86_64
 
 ## Decisions
+- DECISION: 2026-12-21 | Keep Arcade (`fbneo`) in shipped MVP cores and ship verbatim FBNeo + MAME licence texts | Read upstream `https://raw.githubusercontent.com/libretro/FBNeo/master/src/license.txt` and referenced `mamelicense.txt`. FBNeo explicitly permits free modification and redistribution of source and binaries provided: (1) non-commercial use only (no selling/profit), (2) source changes published, (3) full verbatim licence text included, (4) no ROMs bundled, (5) no donation requests. khela meets all five conditions (free, open-source GPL-3.0, unmodified buildbot `.so` dynamically loaded via `dlopen`, no ROMs, no ads/IAP/donations), and verbatim `fbneo-license.txt` + `mame-license.txt` are shipped in both `tanzir71/khela-cores` and `engine/src/main/assets/licenses/`. Also verified upstream licences for `mupen64plus_next_gles3` (`GPL-2.0-or-later` per `libretro/libretro_core_options.h` & root `LICENSE`) and `pcsx_rearmed` (`GPL-2.0-or-later` per `COPYING` & `frontend/libretro.c`).
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
 
 ## Blocked
