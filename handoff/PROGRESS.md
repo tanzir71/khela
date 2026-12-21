@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M8.3: Generate local release keystore (~/.khela/release.jks), build signed arm64-v8a release APK (khela-1.0.0-arm64-v8a.apk), publish GitHub release v1.0.0, verify download + Pages 200, tag m8.
+MVP v1.0.0 shipped (M0–M8 complete, tagged m0–m8 and v1.0.0). Ready for optional M9+ v1.x work when requested.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -25,7 +25,7 @@ M8.3: Generate local release keystore (~/.khela/release.jks), build signed arm64
 | M5 Input | done | m5 | M5.1–M5.6 complete; 16/16 INPUT §7 unit tests green; NOT RUN: no physical gamepad |
 | M6 Cores, BIOS, licences | done | m6 | M6.1–M6.5 complete; 20 cores in tanzir71/khela-cores@cores-2026-12-21, 20/20 16 KB aligned, NES/GB/GBA booted + 19/20 cores probed via LibretroDroid.create |
 | M7 Settings, saves, polish | done | m7 | M7.1–M7.5 complete; all 7 settings sections, SAF khela/ save root, SetupFlowTest, UnmatchedFilesOverlay, missing-game guard, Lazy contentType audit & baseline-prof.txt |
-| M8 Release | in-progress | | M8.1 README + M8.2 landing page live; M8.3 release APK next |
+| M8 Release | done | m8 | M8.1 README, M8.2 landing page (HTTP 200), M8.3 signed v1.0.0 arm64-v8a APK published on GitHub Releases |
 
 ## Task log
 - M0.1 | done | 9007577 | Public repo tanzir71/khela created and pushed with GPL-3.0 LICENSE, .gitignore, README stub, handoff docs
@@ -62,7 +62,8 @@ M8.3: Generate local release keystore (~/.khela/release.jks), build signed arm64
 - M6.5 | done | ae66ae2 | Enriched Settings -> About & Licences from cores.json (SPDX, non-commercial flag, buildDate, commit-pinned source URLs + third-party library licences + clickable URI launch); added scripts/check-alignment.sh verified with NDK 28.2 llvm-readelf (20/20 arm64-v8a cores aligned at 0x4000); emulator smoke run verified NES (240pee.nes/fceumm ~55-58 FPS), GB (gb240p.gb/gambatte ~52-58 FPS), and GBA (240pee_mb.gba/mgba ~54-60 FPS) with inspected PNG captures; CoreProbeActivity verified 18/20 cores through create+getVariables+destroy plus melonds through create (see Known issues for melonds/mesen); full gate green; tagged m6 | NOT RUN: no redistributable test ROM for SNES, N64, NDS, MD/SMS/GG/Sega CD, PSX, PSP, PCE, NGP, WonderSwan, Atari 2600/7800/Lynx, Arcade (probed via CoreProbeActivity instead); android preview render (CLI lacks preview subcommand)
 - M7.1 | done | b6dbb7b | Wired all 7 Settings sections (General, Display, Audio, Controls -> S13, Saves & Sync S09, Achievements placeholder, About & licences) and fixed portrait Settings scrolling
 - M7.2 | done | f4f1675 | Default SAF khela/ save root automatically created inside writable games tree (with app-private fallback), FileSaveStore SAF + zip export/import roundtrip verified in FileSaveStoreTest
-- M7.3–M7.5 | done | pending | Live Step 3 BIOS status rows in SetupScreen + Robolectric Compose UI SetupFlowTest green; UnmatchedFilesOverlay + missing-game launch guard + Library unmatched chip; jetpack-compose-performance Lazy key+contentType audit across Home/Library/Setup + ART baseline-prof.txt; full assembleGithubDebug + lint + all-module unit tests green; tagged m7 | NOT RUN: macrobenchmark device profile run (no physical device); android preview render (CLI lacks preview subcommand)
+- M7.3–M7.5 | done | 186c8e3 | Live Step 3 BIOS status rows in SetupScreen + Robolectric Compose UI SetupFlowTest green; UnmatchedFilesOverlay + missing-game launch guard + Library unmatched chip; jetpack-compose-performance Lazy key+contentType audit across Home/Library/Setup + ART baseline-prof.txt; full assembleGithubDebug + lint + all-module unit tests green; tagged m7 | NOT RUN: macrobenchmark device profile run (no physical device); android preview render (CLI lacks preview subcommand)
+- M8.3 | done | pending | Generated local PKCS12 release keystore at `C:\Users\tanzir\.khela\release.jks` (referenced only in git-ignored `local.properties`), built `assembleGithubRelease` -> `khela-1.0.0-arm64-v8a.apk` (60.06 MB, apksigner v2 verified, 20 arm64-v8a cores, 0 x86_64 libs, baseline.prof + metadata.sqlite bundled), published GitHub release `v1.0.0`, verified APK download and GitHub Pages HTTP 200; tagged m8
 
 ## Decisions
 - DECISION: 2026-12-21 | Keep Arcade (`fbneo`) in shipped MVP cores and ship verbatim FBNeo + MAME licence texts | Read upstream `https://raw.githubusercontent.com/libretro/FBNeo/master/src/license.txt` and referenced `mamelicense.txt`. FBNeo explicitly permits free modification and redistribution of source and binaries provided: (1) non-commercial use only (no selling/profit), (2) source changes published, (3) full verbatim licence text included, (4) no ROMs bundled, (5) no donation requests. khela meets all five conditions (free, open-source GPL-3.0, unmodified buildbot `.so` dynamically loaded via `dlopen`, no ROMs, no ads/IAP/donations), and verbatim `fbneo-license.txt` + `mame-license.txt` are shipped in both `tanzir71/khela-cores` and `engine/src/main/assets/licenses/`. Also verified upstream licences for `mupen64plus_next_gles3` (`GPL-2.0-or-later` per `libretro/libretro_core_options.h` & root `LICENSE`) and `pcsx_rearmed` (`GPL-2.0-or-later` per `COPYING` & `frontend/libretro.c`).
@@ -104,4 +105,10 @@ M8.3: Generate local release keystore (~/.khela/release.jks), build signed arm64
   - [ ] Press back buttons (L4 / R4 if exposed as extra keys, or SELECT + R1 / L1) → quick save and quick load work with toast feedback.
 
 ## Released
-<!-- APK and Pages links -->
+- **GitHub Release (`v1.0.0`)**: https://github.com/tanzir71/khela/releases/tag/v1.0.0
+- **Signed APK (`arm64-v8a`, 60.06 MB)**: https://github.com/tanzir71/khela/releases/download/v1.0.0/khela-1.0.0-arm64-v8a.apk
+- **APK SHA-256**: `51689b59f60390914d248f7be42960393cd1e1b2c9ad83a6fc3719dfb986f403`
+- **Landing page (GitHub Pages)**: https://tanzir71.github.io/khela/
+- **Repository**: https://github.com/tanzir71/khela
+- **Cores release (`cores-2026-12-21`)**: https://github.com/tanzir71/khela-cores/releases/tag/cores-2026-12-21
+- **Release keystore backup note**: Back up `C:\Users\tanzir\.khela\release.jks` (and your local `local.properties` signing entries) securely off-machine so future updates can sign with the same key. Never commit keystores or passwords.
