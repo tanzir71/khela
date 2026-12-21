@@ -133,6 +133,32 @@ fun GameRoute(
             state.game?.system?.let(onOpenTouchEditor)
         },
         onOpenControllers = onOpenControllers,
+        sidebarContent = {
+            InGameSidebarOverlay(
+                state = state,
+                onSaveActiveSlot = viewModel::saveToActiveSlot,
+                onLoadActiveSlot = viewModel::loadFromActiveSlot,
+                onSelectSlot = viewModel::selectSlot,
+                onSaveSlot = viewModel::saveToSlot,
+                onLoadSlot = viewModel::loadFromSlot,
+                onToggleFastForward = viewModel::toggleFastForward,
+                onCycleSpeed = {
+                    val next = if (state.speed >= 4) 1 else state.speed + 1
+                    viewModel.setSpeed(next)
+                },
+                onScreenshot = viewModel::takeScreenshot,
+                onSetAspectMode = viewModel::setAspectMode,
+                onToggleIntegerScale = viewModel::setIntegerScale,
+                onSetShader = viewModel::setShader,
+                onSetPreset = viewModel::setPreset,
+                onRestartGame = viewModel::restartGame,
+                onChangeDisk = viewModel::changeDisk,
+                onOpenTouchEditor = { state.game?.system?.let(onOpenTouchEditor) },
+                onOpenControllers = onOpenControllers,
+                onSaveAndExit = { viewModel.saveAndExit(onExit) },
+                onResume = viewModel::resumeGame,
+            )
+        },
     )
 }
 
