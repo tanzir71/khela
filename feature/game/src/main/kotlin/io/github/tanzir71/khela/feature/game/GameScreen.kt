@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -66,16 +69,19 @@ fun GameRoute(
     onExit: () -> Unit,
     onOpenTouchEditor: (SystemId) -> Unit,
     onOpenControllers: () -> Unit,
+    hostSurfaceView: View? = null,
     viewModel: GameViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var surfaceRef by remember { mutableStateOf<EngineSurface?>(null) }
+    var surfaceRef by remember(hostSurfaceView) {
+        mutableStateOf<EngineSurface?>(hostSurfaceView as? EngineSurface)
+    }
 
-    // Force landscape and immersive sticky bars while playing (SPEC §2)
-    DisposableEffect(Unit) {
+    // Force landscape, keep screen on, hide system bars, and show host surface while playing (SPEC §2)
+    DisposableEffect(hostSurfaceView) {
         val activity = context.findActivity()
         val prevOrientation = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -83,10 +89,39 @@ fun GameRoute(
         val insetsController = window?.let { WindowCompat.getInsetsController(it, view) }
         insetsController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insetsController?.hide(WindowInsetsCompat.Type.systemBars())
+        hostSurfaceView?.visibility = View.VISIBLE
 
         onDispose {
+            hostSurfaceView?.visibility = View.GONE
             insetsController?.show(WindowInsetsCompat.Type.systemBars())
             activity?.requestedOrientation = prevOrientation
+        }
+    }
+
+    // Keep host surface aspect ratio synced with settings and viewport dimensions
+    DisposableEffect(hostSurfaceView, state.aspectMode, state.game?.system) {
+        val host = hostSurfaceView
+        val parent = host?.parent as? View
+        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (host != null && parent != null) {
+                val pw = parent.width
+                val ph = parent.height
+                if (pw > 0 && ph > 0) {
+                    val (tw, th) = when (state.aspectMode) {
+                        AspectMode.STRETCH -> pw to ph
+                        AspectMode.FOUR_THREE -> fitAspect(pw, ph, 4f / 3f)
+                        AspectMode.CORE -> fitAspect(pw, ph, defaultAspectFor(state.game?.system))
+                    }
+                    host.layoutParams = FrameLayout.LayoutParams(tw, th, Gravity.CENTER)
+                }
+            }
+        }
+        if (host != null && parent != null) {
+            listener.onLayoutChange(parent, 0, 0, parent.width, parent.height, 0, 0, 0, 0)
+            parent.addOnLayoutChangeListener(listener)
+        }
+        onDispose {
+            parent?.removeOnLayoutChangeListener(listener)
         }
     }
 
@@ -121,6 +156,7 @@ fun GameRoute(
 
     GameScreenContent(
         state = state,
+        hostedExternally = hostSurfaceView != null,
         createSurfaceView = { ctx ->
             val created = viewModel.surfaceFactory.create(ctx)
             surfaceRef = created as? EngineSurface
@@ -172,36 +208,39 @@ fun GameScreenContent(
     onOpenTouchEditor: () -> Unit,
     onOpenControllers: () -> Unit,
     modifier: Modifier = Modifier,
+    hostedExternally: Boolean = false,
     sidebarContent: (@Composable () -> Unit)? = null,
     overlayContent: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(KhelaColors.BgSunken),
+            .background(if (hostedExternally) Color.Transparent else KhelaColors.BgSunken),
     ) {
-        // Centred game viewport according to aspect & integer scale settings
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            val frameModifier = when (state.aspectMode) {
-                AspectMode.STRETCH -> Modifier.fillMaxSize()
-                AspectMode.FOUR_THREE -> Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(4f / 3f, matchHeightConstraintsFirst = true)
-                AspectMode.CORE -> {
-                    val ratio = defaultAspectFor(state.game?.system)
-                    Modifier
+        if (!hostedExternally) {
+            // Fallback embedded surface for previews/standalone hosts
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val frameModifier = when (state.aspectMode) {
+                    AspectMode.STRETCH -> Modifier.fillMaxSize()
+                    AspectMode.FOUR_THREE -> Modifier
                         .fillMaxHeight()
-                        .aspectRatio(ratio, matchHeightConstraintsFirst = true)
+                        .aspectRatio(4f / 3f, matchHeightConstraintsFirst = true)
+                    AspectMode.CORE -> {
+                        val ratio = defaultAspectFor(state.game?.system)
+                        Modifier
+                            .fillMaxHeight()
+                            .aspectRatio(ratio, matchHeightConstraintsFirst = true)
+                    }
                 }
-            }
 
-            AndroidView(
-                factory = createSurfaceView,
-                modifier = frameModifier,
-            )
+                AndroidView(
+                    factory = createSurfaceView,
+                    modifier = frameModifier,
+                )
+            }
         }
 
         // Touch overlay slot (populated in M5.4)
@@ -332,6 +371,17 @@ private fun MinimalPauseOverlay(
                 }
             }
         }
+    }
+}
+
+private fun fitAspect(parentW: Int, parentH: Int, ratio: Float): Pair<Int, Int> {
+    val parentRatio = parentW.toFloat() / parentH.toFloat()
+    return if (parentRatio > ratio) {
+        val w = (parentH * ratio).toInt().coerceAtLeast(1)
+        w to parentH
+    } else {
+        val h = (parentW / ratio).toInt().coerceAtLeast(1)
+        parentW to h
     }
 }
 

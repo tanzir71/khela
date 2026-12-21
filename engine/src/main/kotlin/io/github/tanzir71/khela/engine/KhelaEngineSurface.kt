@@ -6,7 +6,9 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
+import android.util.Log
 import android.view.PixelCopy
+import android.view.SurfaceHolder
 import android.widget.FrameLayout
 import androidx.lifecycle.LifecycleOwner
 import com.swordfish.libretrodroid.GLRetroView
@@ -38,9 +40,30 @@ class KhelaEngineSurface @JvmOverloads constructor(
     ): GLRetroView {
         detachRetroView()
         val view = GLRetroView(context, data)
+        if (BuildConfig.DEBUG) {
+            Log.i(
+                "khela-engine",
+                "attachRetroView core=${data.coreFilePath} rom=${data.gameFilePath} lifecycle=${lifecycleOwner.lifecycle.currentState} parentAttached=$isAttachedToWindow winVis=$windowVisibility size=${width}x$height",
+            )
+            view.holder.addCallback(
+                object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) {
+                        Log.i("khela-engine", "SurfaceHolder.surfaceCreated")
+                    }
+                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                        Log.i("khela-engine", "SurfaceHolder.surfaceChanged ${width}x$height")
+                    }
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {
+                        Log.i("khela-engine", "SurfaceHolder.surfaceDestroyed")
+                    }
+                },
+            )
+        }
+        // Register lifecycle observer BEFORE attaching to the window so onCreate() sets
+        // GLRetroView.lifecycle and calls LibretroDroid.create() before GLThread runs onSurfaceCreated().
+        lifecycleOwner.lifecycle.addObserver(view)
         val params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         addView(view, params)
-        lifecycleOwner.lifecycle.addObserver(view)
         retroView = view
         boundLifecycleOwner = lifecycleOwner
         return view
@@ -49,6 +72,7 @@ class KhelaEngineSurface @JvmOverloads constructor(
     fun detachRetroView() {
         val view = retroView ?: return
         boundLifecycleOwner?.lifecycle?.removeObserver(view)
+        runCatching { view.onDestroy() }
         removeView(view)
         retroView = null
         boundLifecycleOwner = null

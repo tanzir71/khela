@@ -2,6 +2,7 @@
 package io.github.tanzir71.khela
 
 import android.content.res.Configuration
+import android.view.View
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +50,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun KhelaApp(
+    hostSurfaceView: View? = null,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
@@ -359,6 +361,7 @@ fun KhelaApp(
                             navController.popBackStack()
                             navigateToTab(ShellTabId.SETTINGS)
                         },
+                        hostSurfaceView = hostSurfaceView,
                     )
                 }
             }

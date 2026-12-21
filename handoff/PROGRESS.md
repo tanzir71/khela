@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M4.3: Auto-save & resume tests + emulator smoke test (open NES ROM, quick save, kill app, relaunch, Resume restores frame) + tag m4.
+M5.1: PadManager (InputManager listener, descriptor merging, brand/glyph detection table, players, activeGlyphs, externalPadConnected, rumble).
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -21,8 +21,8 @@ M4.3: Auto-save & resume tests + emulator smoke test (open NES ROM, quick save, 
 | M1 Engine spike | done | m1 | M1.1–M1.4 complete; fceumm + mgba verified on emulator |
 | M2 Library | done | m2 | M2.1–M2.4 complete |
 | M3 Shell UI | done | m3 | M3.1–M3.4 complete; S01–S04, S08–S12 built + focus walk tests green |
-| M4 Play loop | in-progress | | Starting M4.1 |
-| M5 Input | todo | | |
+| M4 Play loop | done | m4 | M4.1–M4.3 complete; 60.0 FPS NES smoke run + save/kill/Resume verified on emulator |
+| M5 Input | in-progress | | Starting M5.1 |
 | M6 Cores, BIOS, licences | todo | | |
 | M7 Settings, saves, polish | todo | | |
 | M8 Release | todo | | |
@@ -47,7 +47,8 @@ M4.3: Auto-save & resume tests + emulator smoke test (open NES ROM, quick save, 
 - M3.4 | done | ccfc2eb | Setup (S01), Systems & BIOS (S08), Settings (S09) screens with @Previews; assembleGithubDebug + lint green; milestone m3 tagged | NOT RUN: android preview render (CLI lacks preview subcommand)
 - M4.1 | done | b666a8a | Wired library → detail → game play loop: RunCacheManager (4 GB LRU, zip/7z/m3u/cue staging), ResumePolicy + tests, JsonCoreRegistry, JsonBiosRepository, DefaultSessionFactory, EngineBridge, GameViewModel, GameScreen, MainViewModel, KhelaApp NavHost; assembleGithubDebug + lint + unit tests green
 - M8.1/M8.2 | done (early, per user request) | dc720a8 | Full README.md with screenshots/systems/build/licences, GitHub repo description/homepage/topics, and static L01 landing page in docs/ (self-hosted Geist woff2, zero JS/trackers); live at https://tanzir71.github.io/khela/ (HTTP 200)
-- M4.2 | done | pending | In-game sidebar S06 (InGameSidebarOverlay: Quick 2×2 tiles with hotkey hints, thumbnail SlotPickerStrip, Speed, Screen, Controls, Display aspect/integer/shader, Core preset/restart/disc picker, Save and exit, Resume, S06IngameSidebarLandscapePreview); assembleGithubDebug + lint green | NOT RUN: android preview render (CLI lacks preview subcommand)
+- M4.2 | done | 0a976df | In-game sidebar S06 (InGameSidebarOverlay: Quick 2×2 tiles with hotkey hints, thumbnail SlotPickerStrip, Speed, Screen, Controls, Display aspect/integer/shader, Core preset/restart/disc picker, Save and exit, Resume, S06IngameSidebarLandscapePreview); assembleGithubDebug + lint green | NOT RUN: android preview render (CLI lacks preview subcommand)
+- M4.3 | done | pending | Auto-save on leave & onStop (SRAM flush + AUTO_SLOT), 5-min periodic SRAM flush, play-time recording, native FrameLayout engine surface host behind ComposeView in MainActivity, GameViewModelTest + ResumePolicyTest green; emulator smoke run verified 60.0 FPS NES launch from Home, S06 sidebar save slot 1 ("Saved to slot 1" toast), onStop AUTO_SLOT save, am kill + force-stop, relaunch showing "Auto-saved just now", and Resume restoring exact frame; tagged m4
 
 ## Decisions
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
@@ -63,6 +64,8 @@ M4.3: Auto-save & resume tests + emulator smoke test (open NES ROM, quick save, 
   - `gameVirtualFiles` detaches `ParcelFileDescriptor`s and enables LibretroDroid's VFS interface, which works only on cores implementing `retro_vfs_interface` and breaks cores that open sibling files via POSIX `fopen()`; therefore staged `cacheDir/run/<gameId>/` paths are the reliable default.
 - **Threading & Lifecycle**:
   - `GLRetroView` must be constructed on the main thread and attached to a `LifecycleOwner` (`ON_CREATE` calls `LibretroDroid.create()`, `ON_DESTROY` calls `LibretroDroid.destroy()`, inner `RenderLifecycleObserver` calls `resume()`/`pause()`).
+  - Register `lifecycleOwner.lifecycle.addObserver(retroView)` BEFORE `addView(retroView)` so `onCreate()` sets `GLRetroView.lifecycle` and runs `LibretroDroid.create()` before `GLThread` runs `onSurfaceCreated()`.
+  - Host `KhelaEngineSurface` in `MainActivity`'s root native `FrameLayout` behind a transparent `ComposeView` during gameplay rather than dynamically adding a `GLSurfaceView` inside Compose `AndroidView` under `NavHost` (which prevents `SurfaceView` layer creation).
   - `serializeState()`, `unserializeState()`, `serializeSRAM()`, and `unserializeSRAM()` default to `useEmulationThread = true`, which posts onto the GL thread via `queueEvent` + `CountDownLatch`. Never invoke them while `GLRetroView` is paused (would deadlock); `LibretroEmulationSession` temporarily resumes `GLRetroView` if paused before serializing/unserializing.
   - `PixelCopy.request(retroView, bitmap, ...)` (API 26+) captures thumbnails/screenshots cleanly without touching the EGL context; PNG compression runs on `Dispatchers.IO`.
 - **Input keycodes**: LibretroDroid native `onKeyEvent` expects RetroPad-labelled Android keycodes (`KEYCODE_BUTTON_B` = bottom/RetroPad B, `KEYCODE_BUTTON_A` = right/RetroPad A, `KEYCODE_BUTTON_Y` = left/RetroPad Y, `KEYCODE_BUTTON_X` = top/RetroPad X).

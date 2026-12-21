@@ -114,7 +114,7 @@ class GameViewModel @Inject constructor(
         initialSlot: Int? = null,
         surface: EngineSurface,
     ) {
-        if (startedForGameId == gameId && activeSession != null) return
+        if (startedForGameId == gameId) return
         startedForGameId = gameId
         viewModelScope.launch {
             val game = libraryRepository.game(gameId).first()
@@ -155,8 +155,6 @@ class GameViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         core = session.core,
-                        availableDisks = sessionControls.availableDisks(session),
-                        currentDisk = sessionControls.currentDisk(session),
                     )
                 }
 
@@ -218,13 +216,16 @@ class GameViewModel @Inject constructor(
     fun toggleSidebar() {
         val open = !_uiState.value.sidebarOpen
         if (open) {
-            pauseSession()
             val session = activeSession
+            val isMultiDisc = _uiState.value.game?.fileName?.endsWith(".m3u", ignoreCase = true) == true
+            val disks = if (session != null && isMultiDisc) sessionControls.availableDisks(session) else 1
+            val curDisk = if (session != null && isMultiDisc) sessionControls.currentDisk(session) else 0
+            pauseSession()
             _uiState.update {
                 it.copy(
                     sidebarOpen = true,
-                    availableDisks = session?.let { s -> sessionControls.availableDisks(s) } ?: it.availableDisks,
-                    currentDisk = session?.let { s -> sessionControls.currentDisk(s) } ?: it.currentDisk,
+                    availableDisks = disks,
+                    currentDisk = curDisk,
                 )
             }
         } else {
@@ -251,10 +252,14 @@ class GameViewModel @Inject constructor(
 
     fun onHostStop() {
         val session = activeSession ?: return
-        pauseSession()
+        val shouldAutoSave = _uiState.value.autoSaveOnLeave
         viewModelScope.launch {
             runCatching { sessionControls.flushSram(session) }
+            if (shouldAutoSave) {
+                runCatching { session.saveState(AUTO_SLOT) }
+            }
             recordPlayDelta()
+            pauseSession()
         }
     }
 

@@ -72,12 +72,14 @@ class LibretroEmulationSession(
                 if (closed.get()) return@collect
                 when (event) {
                     is GLRetroView.GLRetroEvents.SurfaceCreated -> {
+                        if (BuildConfig.DEBUG) Log.i(ENGINE_TAG, "GLRetroEvents.SurfaceCreated")
                         if (_state.value is SessionState.Loading) {
                             _state.value = SessionState.Running
                         }
                     }
                     is GLRetroView.GLRetroEvents.FrameRendered -> {
                         if (_state.value is SessionState.Loading) {
+                            if (BuildConfig.DEBUG) Log.i(ENGINE_TAG, "GLRetroEvents.FrameRendered (first frame)")
                             _state.value = SessionState.Running
                         }
                         if (pendingAutoState != null && autoRestored.compareAndSet(false, true)) {
@@ -211,10 +213,17 @@ class LibretroEmulationSession(
     suspend fun flushSram() {
         if (closed.get()) return
         val store = saveStore ?: return
+        val wasPaused = _state.value == SessionState.Paused
+        if (wasPaused) {
+            withContext(Dispatchers.Main) { retroView.onResume() }
+        }
         val sram = withContext(Dispatchers.IO) {
             runCatching { retroView.serializeSRAM(useEmulationThread = true) }.getOrNull()
-        } ?: return
-        if (sram.isNotEmpty()) {
+        }
+        if (wasPaused) {
+            withContext(Dispatchers.Main) { retroView.onPause() }
+        }
+        if (sram != null && sram.isNotEmpty()) {
             withContext(Dispatchers.IO) {
                 store.writeSram(game, sram)
             }

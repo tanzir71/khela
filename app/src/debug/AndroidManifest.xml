@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
     <application>
         <activity
-            android:name=".spike.EngineSpikeActivity"
+            android:name="io.github.tanzir71.khela.spike.EngineSpikeActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.Khela" />
+            android:screenOrientation="sensorLandscape" />
+        <activity
+            android:name="io.github.tanzir71.khela.debug.DebugLibrarySeedActivity"
+            android:exported="true" />
     </application>
 </manifest>
