@@ -15,23 +15,37 @@ import io.github.tanzir71.khela.contracts.EmulationSession
 import io.github.tanzir71.khela.contracts.EngineSurface
 import io.github.tanzir71.khela.contracts.Game
 import io.github.tanzir71.khela.contracts.GameId
+import io.github.tanzir71.khela.contracts.GlyphSet
 import io.github.tanzir71.khela.contracts.InputSink
 import io.github.tanzir71.khela.contracts.LibraryRepository
+import io.github.tanzir71.khela.contracts.Pad
+import io.github.tanzir71.khela.contracts.PadAction
+import io.github.tanzir71.khela.contracts.PadEvent
+import io.github.tanzir71.khela.contracts.PadManager
 import io.github.tanzir71.khela.contracts.Preset
 import io.github.tanzir71.khela.contracts.SaveStore
 import io.github.tanzir71.khela.contracts.SessionFactory
 import io.github.tanzir71.khela.contracts.SessionState
 import io.github.tanzir71.khela.contracts.SlotInfo
 import io.github.tanzir71.khela.contracts.SystemId
+import io.github.tanzir71.khela.contracts.TouchLayout
+import io.github.tanzir71.khela.contracts.TouchLayoutStore
 import io.github.tanzir71.khela.data.engine.EngineSurfaceFactory
 import io.github.tanzir71.khela.data.engine.SessionControls
+import io.github.tanzir71.khela.data.input.ActiveInputTargetRegistry
+import io.github.tanzir71.khela.data.input.DataStoreTouchLayoutStore
+import io.github.tanzir71.khela.data.input.PadRumbleSink
+import io.github.tanzir71.khela.data.input.RumbleSignal
 import io.github.tanzir71.khela.data.prefs.DisplayShader
 import io.github.tanzir71.khela.data.prefs.KhelaPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -126,6 +140,10 @@ class GameViewModelTest {
         assertEquals(2, vm.uiState.value.speed)
         assertEquals(2, fakeSession.lastSpeed)
 
+        vm.handlePadAction(PadAction.NEXT_SLOT, pressed = true)
+        assertEquals(2, vm.uiState.value.activeSlot)
+        assertEquals("Slot 2", vm.uiState.value.toast?.title)
+
         vm.onHostStop()
         runCurrent()
         assertEquals(2, fakeControls.flushCount)
@@ -162,10 +180,33 @@ class GameViewModelTest {
             coreRegistry = FakeCoreRegistry(sampleCore),
             biosRepository = FakeBiosRepository(),
             preferences = prefs,
+            padManager = FakePadManager(),
+            touchLayoutStore = FakeTouchLayoutStore(),
+            inputTargetRegistry = ActiveInputTargetRegistry(),
+            padRumbleSink = object : PadRumbleSink {
+                override fun rumble(port: Int, weak: Float, strong: Float) = Unit
+            },
         )
     }
 
     private object FakeSurface : EngineSurface
+
+    private class FakePadManager : PadManager {
+        override val pads: StateFlow<List<Pad>> = MutableStateFlow(emptyList())
+        override val events: SharedFlow<PadEvent> = MutableSharedFlow()
+        override val activeGlyphs: StateFlow<GlyphSet> = MutableStateFlow(GlyphSet.XBOX)
+        override val externalPadConnected: StateFlow<Boolean> = MutableStateFlow(false)
+        override fun assignPlayer(deviceId: Int, player: Int) = Unit
+        override suspend fun setGlyphOverride(descriptor: String, glyphs: GlyphSet?) = Unit
+        override suspend fun setAbSwapped(descriptor: String, swapped: Boolean) = Unit
+    }
+
+    private class FakeTouchLayoutStore : TouchLayoutStore {
+        override fun layout(system: SystemId): Flow<TouchLayout> =
+            flowOf(DataStoreTouchLayoutStore.defaultTouchLayout(system))
+        override suspend fun save(layout: TouchLayout) = Unit
+        override suspend fun reset(system: SystemId) = Unit
+    }
 
     private class FakeSessionControls : SessionControls {
         var flushCount = 0
@@ -175,6 +216,7 @@ class GameViewModelTest {
         override fun availableDisks(session: EmulationSession): Int = 1
         override fun currentDisk(session: EmulationSession): Int = 0
         override fun changeDisk(session: EmulationSession, index: Int) = Unit
+        override fun rumbleEvents(session: EmulationSession): Flow<RumbleSignal> = emptyFlow()
     }
 
     private class FakeEmulationSession(

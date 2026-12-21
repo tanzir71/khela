@@ -116,12 +116,20 @@ fun SettingsScreen(
     controllersContent: (@Composable () -> Unit)? = null,
     clockOverride: String? = null,
 ) {
-    val legends = remember {
-        listOf(
-            LegendItem(LegendButton.CONFIRM, "Change"),
-            LegendItem(LegendButton.SHOULDER_L, "Section"),
-            LegendItem(LegendButton.BACK, "Back"),
-        )
+    val legends = remember(state.selectedSection) {
+        if (state.selectedSection == SettingsSection.CONTROLS) {
+            listOf(
+                LegendItem(LegendButton.CONFIRM, "Change"),
+                LegendItem(LegendButton.SECONDARY, "Remap"),
+                LegendItem(LegendButton.BACK, "Back"),
+            )
+        } else {
+            listOf(
+                LegendItem(LegendButton.CONFIRM, "Change"),
+                LegendItem(LegendButton.SHOULDER_L, "Section"),
+                LegendItem(LegendButton.BACK, "Back"),
+            )
+        }
     }
 
     val bodyContent: @Composable (Modifier) -> Unit = { bodyMod ->
@@ -200,7 +208,7 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
                     ) {
-                        for (sec in listOf(SettingsSection.GENERAL, SettingsSection.DISPLAY, SettingsSection.SAVES, SettingsSection.ABOUT)) {
+                        for (sec in listOf(SettingsSection.GENERAL, SettingsSection.DISPLAY, SettingsSection.CONTROLS, SettingsSection.SAVES, SettingsSection.ABOUT)) {
                             val selected = sec == state.selectedSection
                             Text(
                                 text = sec.label.substringBefore(" "),

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.tanzir71.khela.feature.game
 
+import android.view.KeyEvent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tanzir71.khela.contracts.AUTO_SLOT
+import io.github.tanzir71.khela.contracts.AxisSource
 import io.github.tanzir71.khela.contracts.BiosRepository
 import io.github.tanzir71.khela.contracts.BiosStatus
 import io.github.tanzir71.khela.contracts.CoreInfo
@@ -13,16 +15,25 @@ import io.github.tanzir71.khela.contracts.EmulationSession
 import io.github.tanzir71.khela.contracts.EngineSurface
 import io.github.tanzir71.khela.contracts.Game
 import io.github.tanzir71.khela.contracts.GameId
+import io.github.tanzir71.khela.contracts.InputSink
 import io.github.tanzir71.khela.contracts.LibraryRepository
 import io.github.tanzir71.khela.contracts.MAX_MANUAL_SLOTS
+import io.github.tanzir71.khela.contracts.PadAction
+import io.github.tanzir71.khela.contracts.PadEvent
+import io.github.tanzir71.khela.contracts.PadManager
 import io.github.tanzir71.khela.contracts.Preset
 import io.github.tanzir71.khela.contracts.SaveStore
 import io.github.tanzir71.khela.contracts.SessionFactory
 import io.github.tanzir71.khela.contracts.SessionState
 import io.github.tanzir71.khela.contracts.SlotInfo
 import io.github.tanzir71.khela.contracts.SystemId
+import io.github.tanzir71.khela.contracts.TouchLayout
+import io.github.tanzir71.khela.contracts.TouchLayoutStore
 import io.github.tanzir71.khela.data.engine.EngineSurfaceFactory
 import io.github.tanzir71.khela.data.engine.SessionControls
+import io.github.tanzir71.khela.data.input.ActiveInputTargetRegistry
+import io.github.tanzir71.khela.data.input.GameInputTarget
+import io.github.tanzir71.khela.data.input.PadRumbleSink
 import io.github.tanzir71.khela.data.prefs.AspectMode
 import io.github.tanzir71.khela.data.prefs.DisplayShader
 import io.github.tanzir71.khela.data.prefs.KhelaPreferences
@@ -36,10 +47,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+enum class GameToastIcon { CHECK, GAMEPAD }
+
 data class GameToast(
     val title: String,
     val subtitle: String? = null,
     val durationMs: Long = 1600L,
+    val icon: GameToastIcon = GameToastIcon.CHECK,
 )
 
 data class GameUiState(
@@ -59,8 +73,10 @@ data class GameUiState(
     val availableDisks: Int = 1,
     val currentDisk: Int = 0,
     val autoSaveOnLeave: Boolean = true,
+    val rumbleEnabled: Boolean = true,
     val padConnected: Boolean = false,
     val hideTouchWithPad: Boolean = true,
+    val touchLayout: TouchLayout? = null,
     val toast: GameToast? = null,
     val errorDetail: String? = null,
     val isExiting: Boolean = false,
@@ -76,6 +92,10 @@ class GameViewModel @Inject constructor(
     private val coreRegistry: CoreRegistry,
     private val biosRepository: BiosRepository,
     private val preferences: KhelaPreferences,
+    private val padManager: PadManager,
+    private val touchLayoutStore: TouchLayoutStore,
+    private val inputTargetRegistry: ActiveInputTargetRegistry,
+    private val padRumbleSink: PadRumbleSink,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -87,10 +107,51 @@ class GameViewModel @Inject constructor(
     private var sessionStartEpochMs: Long = 0L
     private var accumulatedPlayMs: Long = 0L
     private var toastJob: Job? = null
+    private var firstCheckJob: Job? = null
     private var stateObserverJob: Job? = null
     private var fpsObserverJob: Job? = null
     private var slotsObserverJob: Job? = null
+    private var touchLayoutJob: Job? = null
+    private var rumbleJob: Job? = null
     private var periodicSramJob: Job? = null
+
+    @Volatile
+    private var pendingFirstCheckDescriptor: String? = null
+
+    private val gameInputTarget = object : GameInputTarget {
+        override val system: SystemId
+            get() = _uiState.value.game?.system ?: SystemId.NES
+        override val isSidebarOpen: Boolean
+            get() = _uiState.value.sidebarOpen
+        override val inputSink: InputSink?
+            get() = activeSession?.input
+
+        override fun onPadAction(action: PadAction, pressed: Boolean) {
+            handlePadAction(action, pressed)
+        }
+
+        override fun onFirstConnectionKeyCheck(deviceId: Int, descriptor: String, keyCode: Int): Boolean {
+            val expected = pendingFirstCheckDescriptor ?: return false
+            if (expected != descriptor) return false
+            return when (keyCode) {
+                KeyEvent.KEYCODE_BUTTON_B -> {
+                    pendingFirstCheckDescriptor = null
+                    firstCheckJob?.cancel()
+                    viewModelScope.launch { padManager.setAbSwapped(descriptor, true) }
+                    showToast("A/B swapped automatically", icon = GameToastIcon.GAMEPAD)
+                    true
+                }
+                KeyEvent.KEYCODE_BUTTON_A -> {
+                    pendingFirstCheckDescriptor = null
+                    firstCheckJob?.cancel()
+                    viewModelScope.launch { padManager.setAbSwapped(descriptor, false) }
+                    showToast("Buttons checked", icon = GameToastIcon.GAMEPAD)
+                    true
+                }
+                else -> false
+            }
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -101,8 +162,47 @@ class GameViewModel @Inject constructor(
                         aspectMode = settings.aspectMode,
                         integerScale = settings.integerScale,
                         autoSaveOnLeave = settings.autoSaveOnLeave,
+                        rumbleEnabled = settings.rumbleEnabled,
                         hideTouchWithPad = settings.hideTouchWithPad,
                     )
+                }
+            }
+        }
+        viewModelScope.launch {
+            padManager.externalPadConnected.collect { connected ->
+                _uiState.update { it.copy(padConnected = connected) }
+            }
+        }
+        viewModelScope.launch {
+            padManager.events.collect { event ->
+                if (event is PadEvent.Connected) {
+                    val subtitle = if (_uiState.value.hideTouchWithPad) {
+                        "Touch controls hidden · Home opens the menu"
+                    } else {
+                        "Home opens the menu"
+                    }
+                    showToast(
+                        title = "${event.pad.name} connected",
+                        subtitle = subtitle,
+                        durationMs = PAD_TOAST_DURATION_MS,
+                        icon = GameToastIcon.GAMEPAD,
+                    )
+                    if (event.firstTime) {
+                        firstCheckJob?.cancel()
+                        firstCheckJob = viewModelScope.launch {
+                            delay(PAD_TOAST_DURATION_MS)
+                            pendingFirstCheckDescriptor = event.pad.descriptor
+                            showToast(
+                                title = "Press A to check your buttons",
+                                durationMs = 4_000L,
+                                icon = GameToastIcon.GAMEPAD,
+                            )
+                            delay(10_000L)
+                            if (pendingFirstCheckDescriptor == event.pad.descriptor) {
+                                pendingFirstCheckDescriptor = null
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -147,15 +247,32 @@ class GameViewModel @Inject constructor(
                 }
             }
 
+            touchLayoutJob?.cancel()
+            touchLayoutJob = viewModelScope.launch {
+                touchLayoutStore.layout(game.system).collect { layout ->
+                    _uiState.update { it.copy(touchLayout = layout) }
+                }
+            }
+
             try {
                 val shouldResumeAuto = if (initialSlot != null) initialSlot == AUTO_SLOT else resume
                 val session = sessionFactory.open(gameId, surface, shouldResumeAuto)
                 activeSession = session
+                inputTargetRegistry.register(gameInputTarget)
                 sessionStartEpochMs = System.currentTimeMillis()
                 _uiState.update {
                     it.copy(
                         core = session.core,
                     )
+                }
+
+                rumbleJob?.cancel()
+                rumbleJob = viewModelScope.launch {
+                    sessionControls.rumbleEvents(session).collect { sig ->
+                        if (_uiState.value.rumbleEnabled) {
+                            padRumbleSink.rumble(sig.port, sig.weak, sig.strong)
+                        }
+                    }
                 }
 
                 var pendingSlotLoad = if (initialSlot != null && initialSlot != AUTO_SLOT) initialSlot else null
@@ -204,6 +321,45 @@ class GameViewModel @Inject constructor(
     }
 
     fun currentSession(): EmulationSession? = activeSession
+
+    fun sendTouchKey(keyCode: Int, pressed: Boolean) {
+        if (!_uiState.value.sidebarOpen) {
+            activeSession?.input?.key(0, keyCode, pressed)
+        }
+    }
+
+    fun sendTouchAxis(source: AxisSource, x: Float, y: Float) {
+        if (!_uiState.value.sidebarOpen) {
+            activeSession?.input?.axis(0, source, x, y)
+        }
+    }
+
+    fun handlePadAction(action: PadAction, pressed: Boolean) {
+        when (action) {
+            PadAction.OPEN_MENU -> if (pressed) toggleSidebar()
+            PadAction.QUICK_SAVE -> if (pressed) saveToActiveSlot()
+            PadAction.QUICK_LOAD -> if (pressed) loadFromActiveSlot()
+            PadAction.FAST_FORWARD_HOLD -> {
+                if (pressed) {
+                    setSpeed(_uiState.value.fastForwardSpeed.coerceAtLeast(2))
+                } else {
+                    setSpeed(1)
+                }
+            }
+            PadAction.FAST_FORWARD_TOGGLE -> if (pressed) toggleFastForward()
+            PadAction.SCREENSHOT -> if (pressed) takeScreenshot()
+            PadAction.NEXT_SLOT -> if (pressed) {
+                val next = (_uiState.value.activeSlot % MAX_MANUAL_SLOTS) + 1
+                selectSlot(next)
+                showToast("Slot $next")
+            }
+            PadAction.PREV_SLOT -> if (pressed) {
+                val prev = if (_uiState.value.activeSlot <= 1) MAX_MANUAL_SLOTS else _uiState.value.activeSlot - 1
+                selectSlot(prev)
+                showToast("Slot $prev")
+            }
+        }
+    }
 
     fun onBackPressed(onExitOnError: () -> Unit) {
         if (_uiState.value.sessionState is SessionState.Error) {
@@ -389,7 +545,9 @@ class GameViewModel @Inject constructor(
     private fun closeSession(saveAuto: Boolean, onExited: () -> Unit) {
         if (_uiState.value.isExiting) return
         _uiState.update { it.copy(isExiting = true, sidebarOpen = false) }
+        inputTargetRegistry.unregister(gameInputTarget)
         periodicSramJob?.cancel()
+        rumbleJob?.cancel()
         val session = activeSession
         activeSession = null
         viewModelScope.launch {
@@ -402,9 +560,14 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    fun showToast(title: String, subtitle: String? = null, durationMs: Long = 1600L) {
+    fun showToast(
+        title: String,
+        subtitle: String? = null,
+        durationMs: Long = 1600L,
+        icon: GameToastIcon = GameToastIcon.CHECK,
+    ) {
         toastJob?.cancel()
-        _uiState.update { it.copy(toast = GameToast(title, subtitle, durationMs)) }
+        _uiState.update { it.copy(toast = GameToast(title, subtitle, durationMs, icon)) }
         toastJob = viewModelScope.launch {
             delay(durationMs)
             _uiState.update { it.copy(toast = null) }
@@ -458,14 +621,19 @@ class GameViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        inputTargetRegistry.unregister(gameInputTarget)
         periodicSramJob?.cancel()
         stateObserverJob?.cancel()
         fpsObserverJob?.cancel()
         slotsObserverJob?.cancel()
+        touchLayoutJob?.cancel()
+        rumbleJob?.cancel()
+        firstCheckJob?.cancel()
     }
 
     companion object {
         const val SRAM_FLUSH_INTERVAL_MS = 5L * 60L * 1000L
+        const val PAD_TOAST_DURATION_MS = 2_400L
         private val warnedBiosSystems = mutableSetOf<SystemId>()
     }
 }

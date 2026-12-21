@@ -31,11 +31,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.tanzir71.khela.contracts.GameId
+import io.github.tanzir71.khela.contracts.SystemId
 import io.github.tanzir71.khela.designsystem.KhelaTheme
 import io.github.tanzir71.khela.designsystem.KhelaToast
 import io.github.tanzir71.khela.designsystem.ShellModeResolver
 import io.github.tanzir71.khela.designsystem.ShellTabId
 import io.github.tanzir71.khela.feature.game.GameRoute
+import io.github.tanzir71.khela.feature.input.controllers.ControllersRoute
+import io.github.tanzir71.khela.feature.input.touch.TouchEditorRoute
+import io.github.tanzir71.khela.feature.input.touch.TouchOverlay
 import io.github.tanzir71.khela.feature.library.ui.GameDetailLandscapeScreen
 import io.github.tanzir71.khela.feature.library.ui.GameDetailPortraitScreen
 import io.github.tanzir71.khela.feature.library.ui.HomeLandscapeScreen
@@ -59,9 +63,11 @@ fun KhelaApp(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isTv = remember(context) { ShellModeResolver.isTvDevice(context) }
     val isHandheld = remember { ShellModeResolver.isHandheldDevice() }
+    val activeGlyphs by viewModel.activeGlyphs.collectAsStateWithLifecycle()
+    val externalPadConnected by viewModel.externalPadConnected.collectAsStateWithLifecycle()
     val isConsoleShell = ShellModeResolver.isConsoleShell(
         isLandscape = isLandscape,
-        externalPadConnected = false, // Wired live in M5.1/M5.6
+        externalPadConnected = externalPadConnected,
         isTv = isTv,
         isHandheld = isHandheld,
     )
@@ -148,7 +154,7 @@ fun KhelaApp(
         Routes.SETUP
     }
 
-    KhelaTheme {
+    KhelaTheme(activeGlyphs = activeGlyphs) {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
@@ -328,6 +334,25 @@ fun KhelaApp(
                         onOpenControllers = { viewModel.selectSettingsSection(SettingsSection.CONTROLS) },
                         onRescanLibrary = viewModel::rescanLibrary,
                         onSearchClick = { navigateToTab(ShellTabId.LIBRARY) },
+                        controllersContent = {
+                            ControllersRoute(
+                                onOpenTouchEditor = { sys ->
+                                    navController.navigate("touch-editor/${sys.name}")
+                                },
+                            )
+                        },
+                    )
+                }
+
+                composable(
+                    route = "touch-editor/{system}",
+                    arguments = listOf(navArgument("system") { type = NavType.StringType }),
+                ) { backStackEntry ->
+                    val rawSys = backStackEntry.arguments?.getString("system")
+                    val system = rawSys?.let { runCatching { SystemId.valueOf(it) }.getOrNull() } ?: SystemId.SNES
+                    TouchEditorRoute(
+                        system = system,
+                        onDone = { navController.popBackStack() },
                     )
                 }
 
@@ -353,8 +378,8 @@ fun KhelaApp(
                         resume = resume,
                         initialSlot = rawSlot.takeIf { it >= 0 },
                         onExit = { navController.popBackStack() },
-                        onOpenTouchEditor = {
-                            // Touch editor wired in M5.5
+                        onOpenTouchEditor = { sys ->
+                            navController.navigate("touch-editor/${sys.name}")
                         },
                         onOpenControllers = {
                             viewModel.selectSettingsSection(SettingsSection.CONTROLS)
@@ -362,6 +387,17 @@ fun KhelaApp(
                             navigateToTab(ShellTabId.SETTINGS)
                         },
                         hostSurfaceView = hostSurfaceView,
+                        touchOverlay = { layout, padConnected, ffActive, onKey, onAxis, onOpenMenu, onToggleFf ->
+                            TouchOverlay(
+                                layout = layout,
+                                externalPadConnected = padConnected,
+                                fastForwardActive = ffActive,
+                                onKey = onKey,
+                                onAxis = onAxis,
+                                onOpenMenu = onOpenMenu,
+                                onToggleFastForward = onToggleFf,
+                            )
+                        },
                     )
                 }
             }

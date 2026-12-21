@@ -12,8 +12,10 @@ import io.github.tanzir71.khela.contracts.BiosStatus
 import io.github.tanzir71.khela.contracts.CoreRegistry
 import io.github.tanzir71.khela.contracts.Game
 import io.github.tanzir71.khela.contracts.GameId
+import io.github.tanzir71.khela.contracts.GlyphSet
 import io.github.tanzir71.khela.contracts.LibraryRepository
 import io.github.tanzir71.khela.contracts.LibraryScanner
+import io.github.tanzir71.khela.contracts.PadManager
 import io.github.tanzir71.khela.contracts.Preset
 import io.github.tanzir71.khela.contracts.SaveStore
 import io.github.tanzir71.khela.contracts.ScanState
@@ -66,7 +68,11 @@ class MainViewModel @Inject constructor(
     private val saveStore: SaveStore,
     private val fileSaveStore: FileSaveStore,
     private val preferences: KhelaPreferences,
+    private val padManager: PadManager,
 ) : ViewModel() {
+
+    val activeGlyphs: StateFlow<GlyphSet> = padManager.activeGlyphs
+    val externalPadConnected: StateFlow<Boolean> = padManager.externalPadConnected
 
     private val _permissionLost = MutableStateFlow(false)
     private val _selectedLibrarySystem = MutableStateFlow<SystemId?>(null)
@@ -99,9 +105,9 @@ class MainViewModel @Inject constructor(
         allGamesWithArt,
         libraryRepository.recent,
         libraryRepository.systemCounts,
-        appSettings,
+        combine(appSettings, padManager.externalPadConnected) { s, pad -> s to pad },
         _permissionLost,
-    ) { allGames, recentRaw, counts, settings, permLost ->
+    ) { allGames, recentRaw, counts, (settings, padConnected), permLost ->
         val artMap = allGames.associateBy { it.id }
         val recent = recentRaw.map { artMap[it.id] ?: it }
         val hasHistory = recent.any { it.lastPlayedAt != null }
@@ -134,7 +140,7 @@ class MainViewModel @Inject constructor(
             totalGameCount = allGames.size,
             systemCounts = counts,
             systemsMissingBios = emptySet(),
-            padConnected = false,
+            padConnected = padConnected,
             permissionLost = permLost,
             folderName = formatFolderLabel(settings.gamesFolderUri),
         )
@@ -145,8 +151,13 @@ class MainViewModel @Inject constructor(
         libraryRepository.systemCounts,
         _selectedLibrarySystem,
         _librarySort,
-        combine(_libraryQuery, _permissionLost, appSettings) { q, lost, s -> Triple(q, lost, s) },
-    ) { allGames, counts, selectedSys, sort, (query, permLost, settings) ->
+        combine(_libraryQuery, _permissionLost, appSettings, padManager.externalPadConnected) { q, lost, s, pad ->
+            LibraryMeta(q, lost, s, pad)
+        },
+    ) { allGames, counts, selectedSys, sort, meta ->
+        val query = meta.query
+        val permLost = meta.permLost
+        val settings = meta.settings
         val filtered = allGames.filter { game ->
             val sysOk = selectedSys == null || game.system == selectedSys
             val qOk = query.isBlank() || game.title.contains(query, ignoreCase = true) ||
@@ -169,7 +180,7 @@ class MainViewModel @Inject constructor(
             selectedSystem = selectedSys,
             sort = sort,
             searchQuery = query,
-            padConnected = false,
+            padConnected = meta.padConnected,
             permissionLost = permLost,
             folderName = formatFolderLabel(settings.gamesFolderUri),
         )
@@ -222,7 +233,8 @@ class MainViewModel @Inject constructor(
             coreRegistry.selected(selected),
             coreRegistry.preset(selected),
             biosRepository.status(selected),
-        ) { selectedCore, selectedPreset, biosChecks ->
+            padManager.externalPadConnected,
+        ) { selectedCore, selectedPreset, biosChecks, padConnected ->
             val rows = SystemId.entries.map { sys ->
                 val defaultCore = coreRegistry.coresFor(sys).firstOrNull()?.displayName ?: "—"
                 val hasBiosReq = biosRepository.requirements(sys).isNotEmpty()
@@ -244,7 +256,7 @@ class MainViewModel @Inject constructor(
                 selectedPreset = selectedPreset,
                 biosChecks = biosChecks,
                 biosPendingDocs = biosChecks.isEmpty() && selected in systemsWithPendingBiosDocs,
-                padConnected = false,
+                padConnected = padConnected,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SystemsUiState())
@@ -252,7 +264,8 @@ class MainViewModel @Inject constructor(
     val settingsState: StateFlow<SettingsUiState> = combine(
         _selectedSettingsSection,
         appSettings,
-    ) { section, settings ->
+        padManager.externalPadConnected,
+    ) { section, settings, padConnected ->
         SettingsUiState(
             selectedSection = section,
             gamesFolderLabel = formatFolderLabel(settings.gamesFolderUri),
@@ -273,7 +286,7 @@ class MainViewModel @Inject constructor(
             integerScale = settings.integerScale,
             lowLatencyAudio = settings.lowLatencyAudio,
             hideTouchWithPad = settings.hideTouchWithPad,
-            padConnected = false,
+            padConnected = padConnected,
             appVersion = BuildConfig.VERSION_NAME,
             licenceEntries = buildLicenceEntries(),
         )
@@ -304,8 +317,8 @@ class MainViewModel @Inject constructor(
                     coreRegistry.selected(game.system),
                     coreRegistry.preset(game.system),
                     biosRepository.status(game.system),
-                    preferences.fetchCoverArt,
-                ) { slots, core, preset, biosChecks, allowNet ->
+                    combine(preferences.fetchCoverArt, padManager.externalPadConnected) { net, pad -> net to pad },
+                ) { slots, core, preset, biosChecks, (allowNet, padConnected) ->
                     val resolvedCover = coverArtRepository.resolveArtModel(game, allowNet)
                     val displayGame = if (resolvedCover != game.coverUri) game.copy(coverUri = resolvedCover) else game
                     val (biosLabel, biosTone) = when {
@@ -325,9 +338,9 @@ class MainViewModel @Inject constructor(
                         coreLabel = "${core.displayName} · ${preset.name.lowercase().replaceFirstChar { it.uppercase() }}",
                         biosLabel = biosLabel,
                         biosTone = biosTone,
-                        controlsLabel = "${game.system.displayName} layout · touch",
+                        controlsLabel = "${game.system.displayName} layout · ${if (padConnected) "gamepad" else "touch"}",
                         slots = slots,
-                        padConnected = false,
+                        padConnected = padConnected,
                     )
                 }
             }
@@ -500,6 +513,12 @@ class MainViewModel @Inject constructor(
     }
 
     private data class Quad(val a: Int, val b: Float, val c: Boolean, val d: Int)
+    private data class LibraryMeta(
+        val query: String,
+        val permLost: Boolean,
+        val settings: AppSettings,
+        val padConnected: Boolean,
+    )
 
     companion object {
         private val systemsWithPendingBiosDocs = setOf(

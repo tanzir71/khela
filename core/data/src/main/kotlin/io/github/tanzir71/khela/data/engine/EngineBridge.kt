@@ -4,7 +4,9 @@ package io.github.tanzir71.khela.data.engine
 import android.content.Context
 import android.view.View
 import io.github.tanzir71.khela.contracts.EmulationSession
+import io.github.tanzir71.khela.data.input.RumbleSignal
 import io.github.tanzir71.khela.data.prefs.DisplayShader
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Creates a platform [View] that also implements [io.github.tanzir71.khela.contracts.EngineSurface].
@@ -16,7 +18,7 @@ interface EngineSurfaceFactory {
 
 /**
  * Runtime session helpers beyond the frozen [EmulationSession] contract
- * (shader switching, periodic SRAM flush, core reset, multi-disc switching).
+ * (shader switching, periodic SRAM flush, core reset, multi-disc switching, rumble stream).
  */
 interface SessionControls {
     suspend fun flushSram(session: EmulationSession)
@@ -25,4 +27,5 @@ interface SessionControls {
     fun availableDisks(session: EmulationSession): Int
     fun currentDisk(session: EmulationSession): Int
     fun changeDisk(session: EmulationSession, index: Int)
+    fun rumbleEvents(session: EmulationSession): Flow<RumbleSignal>
 }

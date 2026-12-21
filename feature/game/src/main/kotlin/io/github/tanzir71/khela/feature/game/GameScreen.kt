@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -47,10 +48,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tanzir71.khela.contracts.AxisSource
 import io.github.tanzir71.khela.contracts.EngineSurface
 import io.github.tanzir71.khela.contracts.GameId
 import io.github.tanzir71.khela.contracts.SessionState
 import io.github.tanzir71.khela.contracts.SystemId
+import io.github.tanzir71.khela.contracts.TouchLayout
 import io.github.tanzir71.khela.data.prefs.AspectMode
 import io.github.tanzir71.khela.designsystem.KhelaButton
 import io.github.tanzir71.khela.designsystem.KhelaButtonType
@@ -58,6 +61,7 @@ import io.github.tanzir71.khela.designsystem.KhelaColors
 import io.github.tanzir71.khela.designsystem.KhelaIcons
 import io.github.tanzir71.khela.designsystem.KhelaPanel
 import io.github.tanzir71.khela.designsystem.KhelaSpace
+import io.github.tanzir71.khela.designsystem.KhelaTheme
 import io.github.tanzir71.khela.designsystem.KhelaToast
 import io.github.tanzir71.khela.designsystem.KhelaType
 
@@ -70,6 +74,15 @@ fun GameRoute(
     onOpenTouchEditor: (SystemId) -> Unit,
     onOpenControllers: () -> Unit,
     hostSurfaceView: View? = null,
+    touchOverlay: (@Composable (
+        layout: TouchLayout,
+        externalPadConnected: Boolean,
+        fastForwardActive: Boolean,
+        onKey: (Int, Boolean) -> Unit,
+        onAxis: (AxisSource, Float, Float) -> Unit,
+        onOpenMenu: () -> Unit,
+        onToggleFastForward: () -> Unit,
+    ) -> Unit)? = null,
     viewModel: GameViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -169,6 +182,20 @@ fun GameRoute(
             state.game?.system?.let(onOpenTouchEditor)
         },
         onOpenControllers = onOpenControllers,
+        overlayContent = {
+            val layout = state.touchLayout
+            if (touchOverlay != null && layout != null && !state.sidebarOpen && state.sessionState is SessionState.Running) {
+                touchOverlay(
+                    layout.copy(hideWithPad = state.hideTouchWithPad),
+                    state.padConnected,
+                    state.speed > 1,
+                    viewModel::sendTouchKey,
+                    viewModel::sendTouchAxis,
+                    viewModel::toggleSidebar,
+                    viewModel::toggleFastForward,
+                )
+            }
+        },
         sidebarContent = {
             InGameSidebarOverlay(
                 state = state,
@@ -333,6 +360,10 @@ fun GameScreenContent(
                 KhelaToast(
                     text = toast.title,
                     subtitle = toast.subtitle,
+                    icon = when (toast.icon) {
+                        GameToastIcon.CHECK -> KhelaIcons.Check
+                        GameToastIcon.GAMEPAD -> KhelaIcons.Gamepad2
+                    },
                 )
             }
         }
@@ -399,4 +430,32 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+@Preview(name = "S14-ingame-gamepad-landscape", widthDp = 960, heightDp = 540, showBackground = true)
+@Composable
+fun S14IngameGamepadLandscapePreview() {
+    KhelaTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(KhelaColors.BgSunken),
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxHeight()
+                    .aspectRatio(4f / 3f)
+                    .background(KhelaColors.Surface1),
+            )
+            KhelaToast(
+                text = "GameSir G8 Plus connected",
+                subtitle = "Touch controls hidden · Home opens the menu",
+                icon = KhelaIcons.Gamepad2,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 20.dp),
+            )
+        }
+    }
 }

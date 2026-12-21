@@ -7,7 +7,11 @@ import com.swordfish.libretrodroid.ShaderConfig
 import io.github.tanzir71.khela.contracts.EmulationSession
 import io.github.tanzir71.khela.data.engine.EngineSurfaceFactory
 import io.github.tanzir71.khela.data.engine.SessionControls
+import io.github.tanzir71.khela.data.input.RumbleSignal
 import io.github.tanzir71.khela.data.prefs.DisplayShader
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,5 +50,12 @@ class DefaultSessionControls @Inject constructor() : SessionControls {
 
     override fun changeDisk(session: EmulationSession, index: Int) {
         (session as? LibretroEmulationSession)?.changeDisk(index)
+    }
+
+    override fun rumbleEvents(session: EmulationSession): Flow<RumbleSignal> {
+        val libretro = session as? LibretroEmulationSession ?: return emptyFlow()
+        return libretro.rumbleEvents.map { ev ->
+            RumbleSignal(port = ev.port, weak = ev.strengthWeak, strong = ev.strengthStrong)
+        }
     }
 }
