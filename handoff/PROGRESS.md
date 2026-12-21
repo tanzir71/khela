@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M6.5: Enrich Settings → About & Licences from `cores.json`, add `scripts/check-alignment.sh` (and record 16 KB alignment findings), run emulator smoke & core probe checks, and tag `m6`.
+M7.1: Wire remaining Settings sections (General, Display, Audio, Controls → S13, Saves and sync S09, About).
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -23,7 +23,7 @@ M6.5: Enrich Settings → About & Licences from `cores.json`, add `scripts/check
 | M3 Shell UI | done | m3 | M3.1–M3.4 complete; S01–S04, S08–S12 built + focus walk tests green |
 | M4 Play loop | done | m4 | M4.1–M4.3 complete; 60.0 FPS NES smoke run + save/kill/Resume verified on emulator |
 | M5 Input | done | m5 | M5.1–M5.6 complete; 16/16 INPUT §7 unit tests green; NOT RUN: no physical gamepad |
-| M6 Cores, BIOS, licences | todo | | |
+| M6 Cores, BIOS, licences | done | m6 | M6.1–M6.5 complete; 20 cores in tanzir71/khela-cores@cores-2026-12-21, 20/20 16 KB aligned, NES/GB/GBA booted + 19/20 cores probed via LibretroDroid.create |
 | M7 Settings, saves, polish | todo | | |
 | M8 Release | todo | | |
 
@@ -58,7 +58,8 @@ M6.5: Enrich Settings → About & Licences from `cores.json`, add `scripts/check
 - M6.1 | done | bde8e74 | Created public repo tanzir71/khela-cores and published release cores-2026-12-21 with all 20 MVP cores (arm64-v8a + debug x86_64), SOURCES.md, and verbatim FBNEO_LICENSE.txt + MAME_LICENSE.txt; verified FBNeo, mupen64plus_next_gles3 (GPL-2.0-or-later), and pcsx_rearmed (GPL-2.0-or-later) upstream licences; populated cores.json with release tag, buildDate, sourceCommit, sha256, and sha256X86_64
 - M6.2 | done | 21d586a | Replaced fetchSpikeCores with verified fetchCores in engine/build.gradle.kts downloading all 20 arm64-v8a + 20 debug x86_64 cores from tanzir71/khela-cores@cores-2026-12-21, enforcing non-blank licence/hash metadata and SHA-256 verification; acceptance test confirmed 1-byte corruption of libprosystem_libretro_android.so fails :engine:fetchCores with SHA-256 mismatch and clean re-download passes
 - M6.3 | done | c0f160e | Populated verified conservative presets (fast/balanced/accurate) in cores.json from upstream libretro_core_options.h and docs.libretro.com for fceumm, snes9x, gambatte, mgba, mupen64plus_next_gles3, melonds, desmume, genesis_plus_gx, pcsx_rearmed, mednafen_psx_hw, and ppsspp; added CoreRegistryTest in :engine verifying manifest completeness, default cores for all 20 systems, selection persistence, and preset variables
-- M6.4 | done | pending | Populated bios.json with verified MD5 hashes directly from docs.libretro.com for Sega CD (bios_CD_U/E/J.bin), PCE CD (syscard3.pce), Lynx (lynxboot.img), NDS (bios7.bin, bios9.bin), and Atari 7800 (7800 BIOS (U).rom); kept ARCADE neogeo.zip as check-docs (no single zip MD5 in libretro docs); updated MainViewModel live S08 status and added BiosRepositoryTest in :engine
+- M6.4 | done | 040bab9 | Populated bios.json with verified MD5 hashes directly from docs.libretro.com for Sega CD (bios_CD_U/E/J.bin), PCE CD (syscard3.pce), Lynx (lynxboot.img), NDS (bios7.bin, bios9.bin), and Atari 7800 (7800 BIOS (U).rom); kept ARCADE neogeo.zip as check-docs (no single zip MD5 in libretro docs); updated MainViewModel live S08 status and added BiosRepositoryTest in :engine
+- M6.5 | done | pending | Enriched Settings -> About & Licences from cores.json (SPDX, non-commercial flag, buildDate, commit-pinned source URLs + third-party library licences + clickable URI launch); added scripts/check-alignment.sh verified with NDK 28.2 llvm-readelf (20/20 arm64-v8a cores aligned at 0x4000); emulator smoke run verified NES (240pee.nes/fceumm ~55-58 FPS), GB (gb240p.gb/gambatte ~52-58 FPS), and GBA (240pee_mb.gba/mgba ~54-60 FPS) with inspected PNG captures; CoreProbeActivity verified 18/20 cores through create+getVariables+destroy plus melonds through create (see Known issues for melonds/mesen); full gate green; tagged m6 | NOT RUN: no redistributable test ROM for SNES, N64, NDS, MD/SMS/GG/Sega CD, PSX, PSP, PCE, NGP, WonderSwan, Atari 2600/7800/Lynx, Arcade (probed via CoreProbeActivity instead); android preview render (CLI lacks preview subcommand)
 
 ## Decisions
 - DECISION: 2026-12-21 | Keep Arcade (`fbneo`) in shipped MVP cores and ship verbatim FBNeo + MAME licence texts | Read upstream `https://raw.githubusercontent.com/libretro/FBNeo/master/src/license.txt` and referenced `mamelicense.txt`. FBNeo explicitly permits free modification and redistribution of source and binaries provided: (1) non-commercial use only (no selling/profit), (2) source changes published, (3) full verbatim licence text included, (4) no ROMs bundled, (5) no donation requests. khela meets all five conditions (free, open-source GPL-3.0, unmodified buildbot `.so` dynamically loaded via `dlopen`, no ROMs, no ads/IAP/donations), and verbatim `fbneo-license.txt` + `mame-license.txt` are shipped in both `tanzir71/khela-cores` and `engine/src/main/assets/licenses/`. Also verified upstream licences for `mupen64plus_next_gles3` (`GPL-2.0-or-later` per `libretro/libretro_core_options.h` & root `LICENSE`) and `pcsx_rearmed` (`GPL-2.0-or-later` per `COPYING` & `frontend/libretro.c`).
@@ -87,7 +88,9 @@ M6.5: Enrich Settings → About & Licences from `cores.json`, add `scripts/check
 <!-- Per screen ID: differences between preview render and Figma PNG, and the fix -->
 
 ## Known issues
-<!-- e.g. cores not 16 KB aligned -->
+- **16 KB ELF page alignment** (`scripts/check-alignment.sh`, verified with Android NDK 28.2.13676358 `llvm-readelf -lW` on `cores-2026-12-21`): **20/20** arm64-v8a cores are aligned to `0x4000` (16 KB); 0 misaligned cores.
+- **Mesen (`libmesen_libretro_android.so`, optional alternative NES core)**: `LibretroDroid 0.14.0` invokes `retro_set_video_refresh` prior to `retro_init`, causing a null-pointer `SIGSEGV` in `libmesen_libretro_android.so` on load. NES defaults to verified `fceumm`; fix planned in M9.1 LibretroDroid fork.
+- **melonDS (`libmelonds_libretro_android.so`)**: `LibretroDroid.create()` (`dlopen` + `retro_get_system_info` + `retro_init`) succeeds; calling `retro_deinit()` without first calling `retro_load_game()` crashes on teardown (ROM-less probe quirk only).
 
 ## Manual checks for the user (optional, later)
 - Gamepad hardware verification (INPUT.md §7 — `NOT RUN: no physical gamepad`):

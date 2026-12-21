@@ -492,22 +492,76 @@ class MainViewModel @Inject constructor(
 
     private fun buildLicenceEntries(): List<LicenceEntryUi> {
         val coreEntries = coreRegistry.all().map { core ->
+            val commitRef = core.sourceCommit?.takeIf { !it.startsWith("buildbot-") }
+            val pinnedUrl = if (commitRef != null) "${core.sourceUrl}/tree/$commitRef" else core.sourceUrl
             LicenceEntryUi(
                 name = core.displayName,
                 spdx = core.spdxLicense,
                 detail = buildString {
                     append(core.systems.joinToString(", ") { it.displayName })
                     if (core.nonCommercial) append(" · Non-commercial")
+                    append(" · Built ${core.buildDate}")
+                    if (commitRef != null) append(" · ${commitRef.take(8)}")
+                    append("\n$pinnedUrl")
                 },
-                sourceUrl = core.sourceUrl,
+                sourceUrl = pinnedUrl,
             )
         }
         val appEntries = listOf(
-            LicenceEntryUi("khela", "GPL-3.0-or-later", "Retro game emulator shell"),
-            LicenceEntryUi("LibretroDroid", "GPL-3.0", "Android libretro runtime", "https://github.com/Swordfish90/LibretroDroid"),
-            LicenceEntryUi("Geist & Geist Mono", "OFL-1.1", "Typefaces by Vercel"),
-            LicenceEntryUi("Lucide Icons", "ISC", "Interface icons"),
-            LicenceEntryUi("libretro-database", "CC-BY-SA-4.0", "Game checksum and serial metadata"),
+            LicenceEntryUi(
+                name = "khela",
+                spdx = "GPL-3.0-or-later",
+                detail = "Retro game emulator shell · https://github.com/tanzir71/khela",
+                sourceUrl = "https://github.com/tanzir71/khela",
+            ),
+            LicenceEntryUi(
+                name = "LibretroDroid 0.14.0",
+                spdx = "GPL-3.0-only",
+                detail = "Android libretro runtime · https://github.com/Swordfish90/LibretroDroid",
+                sourceUrl = "https://github.com/Swordfish90/LibretroDroid/tree/0.14.0",
+            ),
+            LicenceEntryUi(
+                name = "Geist & Geist Mono",
+                spdx = "OFL-1.1",
+                detail = "Typefaces by Vercel · SIL Open Font License 1.1",
+                sourceUrl = "https://github.com/vercel/geist-font",
+            ),
+            LicenceEntryUi(
+                name = "Lucide Icons",
+                spdx = "ISC",
+                detail = "Interface icon set · https://lucide.dev",
+                sourceUrl = "https://lucide.dev",
+            ),
+            LicenceEntryUi(
+                name = "libretro-database",
+                spdx = "CC-BY-SA-4.0",
+                detail = "Game checksum and serial metadata · https://github.com/libretro/libretro-database",
+                sourceUrl = "https://github.com/libretro/libretro-database",
+            ),
+            LicenceEntryUi(
+                name = "AndroidX, Compose, Room, Hilt, WorkManager",
+                spdx = "Apache-2.0",
+                detail = "Android Jetpack and Dagger Hilt libraries",
+                sourceUrl = "https://source.android.com",
+            ),
+            LicenceEntryUi(
+                name = "Kotlin, Coroutines & Serialization",
+                spdx = "Apache-2.0",
+                detail = "JetBrains Kotlin standard and kotlinx libraries",
+                sourceUrl = "https://github.com/JetBrains/kotlin",
+            ),
+            LicenceEntryUi(
+                name = "Coil 3",
+                spdx = "Apache-2.0",
+                detail = "Image loading and disk caching",
+                sourceUrl = "https://github.com/coil-kt/coil",
+            ),
+            LicenceEntryUi(
+                name = "Apache Commons Compress & XZ for Java",
+                spdx = "Apache-2.0 / 0BSD",
+                detail = "Archive extraction for zip and 7z ROM containers",
+                sourceUrl = "https://commons.apache.org/proper/commons-compress/",
+            ),
         )
         return appEntries + coreEntries
     }

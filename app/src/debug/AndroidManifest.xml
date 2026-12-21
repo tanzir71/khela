@@ -9,5 +9,8 @@
         <activity
             android:name="io.github.tanzir71.khela.debug.DebugLibrarySeedActivity"
             android:exported="true" />
+        <activity
+            android:name="io.github.tanzir71.khela.debug.CoreProbeActivity"
+            android:exported="true" />
     </application>
 </manifest>

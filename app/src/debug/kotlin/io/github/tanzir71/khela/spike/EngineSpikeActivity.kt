@@ -116,7 +116,12 @@ class EngineSpikeActivity : ComponentActivity() {
         val coreId = intent.getStringExtra(EXTRA_CORE_ID) ?: "fceumm"
         val resume = intent.getBooleanExtra(EXTRA_RESUME, false)
         val soFileName = "lib${coreId}_libretro_android.so"
-        val system = if (coreId == "mgba") SystemId.GBA else SystemId.NES
+        val system = when (coreId) {
+            "mgba" -> SystemId.GBA
+            "gambatte" -> SystemId.GB
+            "snes9x" -> SystemId.SNES
+            else -> SystemId.NES
+        }
 
         val launcher = LibretroSessionLauncher(this)
         val corePath = launcher.resolveCorePath(soFileName)
