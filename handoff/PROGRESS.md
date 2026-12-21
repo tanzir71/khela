@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M1.4: freeze EmulationSession review and record Engine notes in PROGRESS.md, tag m1.
+M2 (Library: metadata DB, Room, SAF scanner, art) and M3 (Shell UI: components, console/portrait shells, S01-S04, S08-S12) in parallel.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -18,9 +18,9 @@ M1.4: freeze EmulationSession review and record Engine notes in PROGRESS.md, tag
 | Milestone | Status | Tag | Notes |
 |---|---|---|---|
 | M0 Scaffold | done | m0 | M0.1–M0.5 complete |
-| M1 Engine spike | in-progress | | Starting M1.1 |
-| M2 Library | todo | | |
-| M3 Shell UI | todo | | |
+| M1 Engine spike | done | m1 | M1.1–M1.4 complete; fceumm + mgba verified on emulator |
+| M2 Library | in-progress | | Parallel with M3 |
+| M3 Shell UI | in-progress | | Parallel with M2 |
 | M4 Play loop | todo | | |
 | M5 Input | todo | | |
 | M6 Cores, BIOS, licences | todo | | |
@@ -35,7 +35,8 @@ M1.4: freeze EmulationSession review and record Engine notes in PROGRESS.md, tag
 - M0.5 | done | c9eb7d8 | Ledger populated, placeholder docs/index.html published on GitHub Pages (main /docs, HTTP 200 verified), milestone m0 tagged
 - M1.1 | done | d96012e | fetchSpikeCores (fceumm + mgba arm64-v8a & x86_64) and fetchTestRoms (240p-test-mini v0.23) added; both .so verified in app-github-debug.apk; arm64-v8a sha256 recorded in cores.json
 - M1.2 | done | 61ea35d | KhelaEngineSurface, LibretroInputSink, LibretroEmulationSession, LibretroSessionLauncher + debug EngineSpikeActivity; smoke run on emulator-5554 (API 36.1, -gpu host) booted 240pee.nes (fceumm, 54-60 fps peak when idle) and 240pee_mb.gba (mgba) with verified screen captures; lint + unit tests green
-- M1.3 | done | pending | SavePaths + FileSaveStore (atomic temp-file-then-rename, SRAM, states + PNG thumbnails, slots Flow, zip export/import); FileSaveStoreTest (4/4) green; emulator smoke verified save slot 1 (240pee.1.state + 240pee.1.png), input screen change (menu), load slot 1 restoring credits screen, setSpeed(3), and 58.4 FPS 10s average
+- M1.3 | done | ae20296 | SavePaths + FileSaveStore (atomic temp-file-then-rename, SRAM, states + PNG thumbnails, slots Flow, zip export/import); FileSaveStoreTest (4/4) green; emulator smoke verified save slot 1 (240pee.1.state + 240pee.1.png), input screen change (menu), load slot 1 restoring credits screen, setSpeed(3), and 58.4 FPS 10s average
+- M1.4 | done | pending | Reviewed EmulationSession/SessionFactory/EngineSurface/InputSink against LibretroDroid 0.14.0 (all contracts satisfied without shape changes); recorded Engine notes and tagged m1
 
 ## Decisions
 - DECISION: 2026-12-21 | Stage cartridge payloads to `cacheDir/run/<gameId>/<fileName>` and pass `gameFilePath` to LibretroDroid instead of `gameFileBytes` | Verified in LibretroDroid 0.14.0 `libretrodroid.cpp`: `loadGameFromBytes` passes `game_info.path = nullptr`, causing `ERROR_LOAD_GAME` on `fceumm` and any core requiring `need_fullpath=true` or extension sniffing. `loadGameFromPath` supplies both path and file bytes automatically. | No contract change; keeps SPEC §6 behavior while working on all cores.
@@ -44,7 +45,18 @@ M1.4: freeze EmulationSession review and record Engine notes in PROGRESS.md, tag
 <!-- BLOCKED: task | error | tried | what would unblock -->
 
 ## Engine notes
-<!-- Filled in M1.4 -->
+- **Contracts**: All frozen interfaces (`EngineSurface`, `InputSink`, `EmulationSession`, `SessionFactory`) are satisfied cleanly by LibretroDroid 0.14.0 without any contract changes.
+- **Loading ROMs (`gameFilePath` vs `gameFileBytes` vs `gameVirtualFiles`)**:
+  - `loadGameFromBytes()` in LibretroDroid 0.14.0 (`libretrodroid.cpp`) sets `game_info.path = nullptr`, which fails (`ERROR_LOAD_GAME`) on cores that require `need_fullpath = true` or inspect the file extension (verified on `fceumm`).
+  - `loadGameFromPath()` supplies both `game_info.path` and (when `!need_fullpath`) reads file bytes automatically. Staging cartridges into `cacheDir/run/<gameId>/<fileName>` (and discs with siblings into the same LRU cache) works uniformly across all cores.
+  - `gameVirtualFiles` detaches `ParcelFileDescriptor`s and enables LibretroDroid's VFS interface, which works only on cores implementing `retro_vfs_interface` and breaks cores that open sibling files via POSIX `fopen()`; therefore staged `cacheDir/run/<gameId>/` paths are the reliable default.
+- **Threading & Lifecycle**:
+  - `GLRetroView` must be constructed on the main thread and attached to a `LifecycleOwner` (`ON_CREATE` calls `LibretroDroid.create()`, `ON_DESTROY` calls `LibretroDroid.destroy()`, inner `RenderLifecycleObserver` calls `resume()`/`pause()`).
+  - `serializeState()`, `unserializeState()`, `serializeSRAM()`, and `unserializeSRAM()` default to `useEmulationThread = true`, which posts onto the GL thread via `queueEvent` + `CountDownLatch`. Never invoke them while `GLRetroView` is paused (would deadlock); `LibretroEmulationSession` temporarily resumes `GLRetroView` if paused before serializing/unserializing.
+  - `PixelCopy.request(retroView, bitmap, ...)` (API 26+) captures thumbnails/screenshots cleanly without touching the EGL context; PNG compression runs on `Dispatchers.IO`.
+- **Input keycodes**: LibretroDroid native `onKeyEvent` expects RetroPad-labelled Android keycodes (`KEYCODE_BUTTON_B` = bottom/RetroPad B, `KEYCODE_BUTTON_A` = right/RetroPad A, `KEYCODE_BUTTON_Y` = left/RetroPad Y, `KEYCODE_BUTTON_X` = top/RetroPad X).
+- **Error mapping**: `ERROR_LOAD_LIBRARY` → `CORE_LOAD`, `ERROR_LOAD_GAME` → `GAME_LOAD`, `ERROR_GL_NOT_COMPATIBLE` → `GL`, `ERROR_SERIALIZATION` → `SERIALIZATION`, others → `UNKNOWN`.
+- **Fast-forward**: `GLRetroView.frameSpeed` (1..4) runs N core steps per display VSYNC, keeping display output at 60 Hz while multiplying gameplay speed.
 
 ## Design comparison notes
 <!-- Per screen ID: differences between preview render and Figma PNG, and the fix -->
