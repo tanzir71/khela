@@ -150,7 +150,8 @@ class LibraryScanEngine @Inject constructor(
             val failed = ScanState.Failed(ScanFailure.PERMISSION_LOST)
             onState(failed)
             failed
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.e("khela-scan", "Scan failed with IO error", e)
             val failed = ScanState.Failed(ScanFailure.IO)
             onState(failed)
             failed

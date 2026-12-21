@@ -42,7 +42,7 @@ class SafTreeWalker(
         while (queue.isNotEmpty()) {
             val (dirDocId, dirRelPath) = queue.removeFirst()
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId)
-            contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            contentResolver.query(childrenUri, projection, null, null)?.use { cursor ->
                 val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)

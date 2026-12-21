@@ -32,6 +32,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -47,6 +48,7 @@ class LibraryScannerTest {
 
     @Before
     fun setUp() {
+        ShadowLog.stream = System.out
         context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, KhelaDatabase::class.java)
             .allowMainThreadQueries()
