@@ -20,6 +20,7 @@ local.properties
 *.dex
 *.class
 engine/src/main/jniLibs/
+engine/src/debug/jniLibs/
 
 # Generated metadata database (built at build time)
 metadata/src/main/assets/metadata.sqlite
