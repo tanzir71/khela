@@ -3,7 +3,7 @@
 The agent updates this file at the end of every task. A new session reads it first and continues from "Next action".
 
 ## Next action
-M0.5: ledger completion, placeholder docs/index.html, enable GitHub Pages, tag m0.
+M1.1: fetch fceumm and mgba cores (arm64-v8a + x86_64) and 240p-test-mini v0.23 test ROMs via Gradle tasks.
 
 ## Environment
 - Antigravity version: CLI 1.0.15433482
@@ -17,8 +17,8 @@ M0.5: ledger completion, placeholder docs/index.html, enable GitHub Pages, tag m
 ## Milestones
 | Milestone | Status | Tag | Notes |
 |---|---|---|---|
-| M0 Scaffold | in-progress | | M0.1–M0.3 done |
-| M1 Engine spike | todo | | |
+| M0 Scaffold | done | m0 | M0.1–M0.5 complete |
+| M1 Engine spike | in-progress | | Starting M1.1 |
 | M2 Library | todo | | |
 | M3 Shell UI | todo | | |
 | M4 Play loop | todo | | |
@@ -31,7 +31,8 @@ M0.5: ledger completion, placeholder docs/index.html, enable GitHub Pages, tag m
 - M0.1 | done | 9007577 | Public repo tanzir71/khela created and pushed with GPL-3.0 LICENSE, .gitignore, README stub, handoff docs
 - M0.2 | done | — | android init + skills (jetpack-compose-performance, anr-audit-and-fix, android-jni-security, adaptive), SDK 37.2 installed, android describe green
 - M0.3 | done | 9d74aff | 11-module Gradle skeleton, pinned libs.versions.toml, Hilt + KSP wired, github flavour, frozen contracts copied verbatim; assembleGithubDebug + lint + testGithubDebugUnitTest green
-- M0.4 | done | pending | DesignTokens.kt, Geist/Geist Mono v1.10.0 + OFL.txt, KhelaTheme, debug preview-art, TokensPreview; assembleGithubDebug + lint + unit tests green | NOT RUN: android preview render (CLI 1.0.15433482 has no preview subcommand and Android Studio is not running)
+- M0.4 | done | 825e91c | DesignTokens.kt, Geist/Geist Mono v1.10.0 + OFL.txt, KhelaTheme, debug preview-art, TokensPreview; assembleGithubDebug + lint + unit tests green | NOT RUN: android preview render (CLI 1.0.15433482 has no preview subcommand and Android Studio is not running)
+- M0.5 | done | pending | Ledger populated, placeholder docs/index.html published on GitHub Pages (main /docs), milestone m0 tagged
 
 ## Decisions
 <!-- DECISION: date | what | why | effect on contracts/spec -->
