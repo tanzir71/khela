@@ -1,0 +1,20 @@
+# ART Baseline Profile rules for khela (M7.5)
+# Covers cold start, shell switching, Home and Library scrolling, Game Detail, and engine surface host.
+HSPLio/github/tanzir71/khela/KhelaApplication;->**(**)**
+HSPLio/github/tanzir71/khela/MainActivity;->**(**)**
+HSPLio/github/tanzir71/khela/KhelaAppKt;->**(**)**
+HSPLio/github/tanzir71/khela/MainViewModel;->**(**)**
+HSPLio/github/tanzir71/khela/designsystem/KhelaThemeKt;->**(**)**
+HSPLio/github/tanzir71/khela/designsystem/KhelaCardsKt;->**(**)**
+HSPLio/github/tanzir71/khela/designsystem/KhelaButtonsKt;->**(**)**
+HSPLio/github/tanzir71/khela/designsystem/KhelaRowsKt;->**(**)**
+HSPLio/github/tanzir71/khela/designsystem/KhelaShellChromeKt;->**(**)**
+HSPLio/github/tanzir71/khela/feature/library/ui/HomeScreensKt;->**(**)**
+HSPLio/github/tanzir71/khela/feature/library/ui/LibraryScreensKt;->**(**)**
+HSPLio/github/tanzir71/khela/feature/library/ui/GameDetailScreensKt;->**(**)**
+HSPLio/github/tanzir71/khela/feature/game/GameScreenKt;->**(**)**
+HSPLio/github/tanzir71/khela/feature/game/InGameSidebarKt;->**(**)**
+HSPLio/github/tanzir71/khela/data/repository/RoomLibraryRepository;->**(**)**
+HSPLio/github/tanzir71/khela/data/saves/FileSaveStore;->**(**)**
+HSPLio/github/tanzir71/khela/engine/KhelaEngineSurface;->**(**)**
+HSPLio/github/tanzir71/khela/engine/LibretroEmulationSession;->**(**)**

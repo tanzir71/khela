@@ -47,6 +47,7 @@ import io.github.tanzir71.khela.feature.library.ui.HomePortraitScreen
 import io.github.tanzir71.khela.feature.library.ui.LibraryLandscapeScreen
 import io.github.tanzir71.khela.feature.library.ui.LibraryPortraitScreen
 import io.github.tanzir71.khela.feature.library.ui.SetupScreen
+import io.github.tanzir71.khela.feature.library.ui.UnmatchedFilesOverlay
 import io.github.tanzir71.khela.feature.settings.ui.SettingsScreen
 import io.github.tanzir71.khela.feature.settings.ui.SettingsSection
 import io.github.tanzir71.khela.feature.systems.ui.SystemsScreen
@@ -78,9 +79,11 @@ fun KhelaApp(
     val setupState by viewModel.setupState.collectAsStateWithLifecycle()
     val systemsState by viewModel.systemsState.collectAsStateWithLifecycle()
     val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
+    val unmatchedFiles by viewModel.unmatchedFiles.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
     var pendingCoverGameId by remember { mutableStateOf<GameId?>(null) }
+    var showUnmatchedOverlay by remember { mutableStateOf(false) }
 
     val gamesFolderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
@@ -143,7 +146,11 @@ fun KhelaApp(
         }
     }
 
-    fun openGame(gameId: GameId, resume: Boolean, slot: Int? = null) {
+    fun openGame(gameId: GameId, resume: Boolean, slot: Int? = null, isMissing: Boolean = false) {
+        if (isMissing) {
+            viewModel.showMissingGameNotice()
+            return
+        }
         val slotParam = slot ?: -1
         navController.navigate("game/${gameId.value}?resume=$resume&slot=$slotParam")
     }
@@ -180,6 +187,7 @@ fun KhelaApp(
                                 }
                             }
                         },
+                        onUnmatchedClick = { showUnmatchedOverlay = true },
                     )
                 }
 
@@ -188,7 +196,7 @@ fun KhelaApp(
                         HomeLandscapeScreen(
                             state = homeState,
                             onSelectTab = ::navigateToTab,
-                            onResumeGame = { game -> openGame(game.id, resume = true) },
+                            onResumeGame = { game -> openGame(game.id, resume = true, isMissing = game.isMissing) },
                             onOpenSaveStates = { game -> navController.navigate("detail/${game.id.value}") },
                             onOpenDetails = { game -> navController.navigate("detail/${game.id.value}") },
                             onOpenAllGames = { navigateToTab(ShellTabId.LIBRARY) },
@@ -203,7 +211,7 @@ fun KhelaApp(
                         HomePortraitScreen(
                             state = homeState,
                             onSelectTab = ::navigateToTab,
-                            onResumeGame = { game -> openGame(game.id, resume = true) },
+                            onResumeGame = { game -> openGame(game.id, resume = true, isMissing = game.isMissing) },
                             onOpenDetails = { game -> navController.navigate("detail/${game.id.value}") },
                             onOpenAllGames = { navigateToTab(ShellTabId.LIBRARY) },
                             onOpenSystem = { sys ->
@@ -230,6 +238,7 @@ fun KhelaApp(
                                 navigateToTab(ShellTabId.SETTINGS)
                             },
                             onChooseFolder = { gamesFolderLauncher.launch(null) },
+                            onOpenUnmatched = { showUnmatchedOverlay = true },
                         )
                     } else {
                         LibraryPortraitScreen(
@@ -239,6 +248,7 @@ fun KhelaApp(
                             onSearchQueryChange = viewModel::setLibrarySearch,
                             onGameClick = { game -> navController.navigate("detail/${game.id.value}") },
                             onChooseFolder = { gamesFolderLauncher.launch(null) },
+                            onOpenUnmatched = { showUnmatchedOverlay = true },
                         )
                     }
                 }
@@ -272,13 +282,13 @@ fun KhelaApp(
                         GameDetailLandscapeScreen(
                             state = state,
                             onSelectTab = ::navigateToTab,
-                            onResume = { openGame(gameId, resume = true) },
-                            onStartFresh = { openGame(gameId, resume = false) },
+                            onResume = { openGame(gameId, resume = true, isMissing = state.game.isMissing) },
+                            onStartFresh = { openGame(gameId, resume = false, isMissing = state.game.isMissing) },
                             onChangeCover = onChangeCover,
                             onOpenCoreSettings = onOpenSystems,
                             onOpenBiosSettings = onOpenSystems,
                             onOpenControlsSettings = onOpenControls,
-                            onSlotClick = { slot -> openGame(gameId, resume = false, slot = slot.slot) },
+                            onSlotClick = { slot -> openGame(gameId, resume = false, slot = slot.slot, isMissing = state.game.isMissing) },
                             onSearchClick = { navigateToTab(ShellTabId.LIBRARY) },
                             onControllersClick = onOpenControls,
                         )
@@ -286,13 +296,13 @@ fun KhelaApp(
                         GameDetailPortraitScreen(
                             state = state,
                             onBack = { navController.popBackStack() },
-                            onResume = { openGame(gameId, resume = true) },
-                            onStartFresh = { openGame(gameId, resume = false) },
+                            onResume = { openGame(gameId, resume = true, isMissing = state.game.isMissing) },
+                            onStartFresh = { openGame(gameId, resume = false, isMissing = state.game.isMissing) },
                             onChangeCover = onChangeCover,
                             onOpenCoreSettings = onOpenSystems,
                             onOpenBiosSettings = onOpenSystems,
                             onOpenControlsSettings = onOpenControls,
-                            onSlotClick = { slot -> openGame(gameId, resume = false, slot = slot.slot) },
+                            onSlotClick = { slot -> openGame(gameId, resume = false, slot = slot.slot, isMissing = state.game.isMissing) },
                         )
                     }
                 }
@@ -400,6 +410,14 @@ fun KhelaApp(
                         },
                     )
                 }
+            }
+
+            if (showUnmatchedOverlay) {
+                UnmatchedFilesOverlay(
+                    files = unmatchedFiles,
+                    onAssignSystem = viewModel::assignUnmatchedSystem,
+                    onDismiss = { showUnmatchedOverlay = false },
+                )
             }
 
             AnimatedVisibility(

@@ -3,6 +3,7 @@ package io.github.tanzir71.khela.feature.library.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,6 +59,13 @@ data class SetupSystemRow(
     val biosRecommended: Boolean = false,
 )
 
+data class SetupBiosRow(
+    val system: SystemId,
+    val fileName: String,
+    val verified: Boolean,
+    val required: Boolean,
+)
+
 data class SetupUiState(
     val step: Int = 1, // 1 = Pick folder, 2 = Scan, 3 = BIOS
     val folderLabel: String? = null,
@@ -64,6 +73,7 @@ data class SetupUiState(
     val progress: Float = 0f,
     val isScanning: Boolean = false,
     val systemsFound: List<SetupSystemRow> = emptyList(),
+    val biosRows: List<SetupBiosRow> = emptyList(),
     val unmatchedCount: Int = 0,
 )
 
@@ -75,6 +85,7 @@ fun SetupScreen(
     onAddBios: () -> Unit,
     onSkipBios: () -> Unit,
     modifier: Modifier = Modifier,
+    onUnmatchedClick: () -> Unit = {},
 ) {
     val primaryFocus = remember { FocusRequester() }
     LaunchedEffect(state.step) {
@@ -290,46 +301,71 @@ fun SetupScreen(
 
                     KhelaPanelDivider()
 
-                    val rowsToShow = if (state.step == 3) {
-                        state.systemsFound.filter { it.biosRecommended }
-                    } else {
-                        state.systemsFound
-                    }
-
                     LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                        items(rowsToShow, key = { it.system.name }) { row ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = KhelaSpace.s16, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s12),
-                            ) {
-                                KhelaStatusDot(if (row.biosRecommended) StatusDotTone.Warn else StatusDotTone.Ok)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = row.system.displayName,
-                                        style = KhelaType.label,
-                                        color = KhelaColors.TextPrimary,
-                                    )
-                                    if (row.biosRecommended) {
-                                        Text(
-                                            text = "BIOS recommended",
-                                            style = KhelaType.bodySmall,
-                                            color = KhelaColors.TextSecondary,
-                                        )
+                        if (state.step == 3) {
+                            if (state.biosRows.isEmpty()) {
+                                item(key = "bios_all_ok", contentType = "bios_empty") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = KhelaSpace.s16, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s12),
+                                    ) {
+                                        KhelaStatusDot(StatusDotTone.Ok)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "All BIOS files look ready",
+                                                style = KhelaType.label,
+                                                color = KhelaColors.TextPrimary,
+                                            )
+                                            Text(
+                                                text = "You can add optional BIOS files any time in Systems.",
+                                                style = KhelaType.bodySmall,
+                                                color = KhelaColors.TextSecondary,
+                                            )
+                                        }
                                     }
                                 }
-                                Text(
-                                    text = "${row.count} games",
-                                    style = KhelaType.bodySmall,
-                                    color = KhelaColors.TextSecondary,
-                                )
+                            } else {
+                                items(
+                                    items = state.biosRows,
+                                    key = { "${it.system.name}_${it.fileName}" },
+                                    contentType = { "bios_row" },
+                                ) { row ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = KhelaSpace.s16, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s12),
+                                    ) {
+                                        KhelaStatusDot(if (row.verified) StatusDotTone.Ok else StatusDotTone.Warn)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "${row.system.shortName} · ${row.fileName}",
+                                                style = KhelaType.label,
+                                                color = KhelaColors.TextPrimary,
+                                            )
+                                            Text(
+                                                text = when {
+                                                    row.verified -> "Verified"
+                                                    row.required -> "Required for this system"
+                                                    else -> "Optional · built-in fallback available"
+                                                },
+                                                style = KhelaType.bodySmall,
+                                                color = KhelaColors.TextSecondary,
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                        }
-
-                        if (state.step == 2 && state.unmatchedCount > 0) {
-                            item(key = "unmatched") {
+                        } else {
+                            items(
+                                items = state.systemsFound,
+                                key = { it.system.name },
+                                contentType = { "system_row" },
+                            ) { row ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -337,20 +373,54 @@ fun SetupScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s12),
                                 ) {
-                                    KhelaStatusDot(StatusDotTone.Neutral)
+                                    KhelaStatusDot(if (row.biosRecommended) StatusDotTone.Warn else StatusDotTone.Ok)
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("Unmatched", style = KhelaType.label, color = KhelaColors.TextPrimary)
                                         Text(
-                                            "Tap to pick a system or cover",
+                                            text = row.system.displayName,
+                                            style = KhelaType.label,
+                                            color = KhelaColors.TextPrimary,
+                                        )
+                                        if (row.biosRecommended) {
+                                            Text(
+                                                text = "BIOS recommended",
+                                                style = KhelaType.bodySmall,
+                                                color = KhelaColors.TextSecondary,
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "${row.count} games",
+                                        style = KhelaType.bodySmall,
+                                        color = KhelaColors.TextSecondary,
+                                    )
+                                }
+                            }
+
+                            if (state.step == 2 && state.unmatchedCount > 0) {
+                                item(key = "unmatched", contentType = "unmatched_row") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(role = Role.Button, onClick = onUnmatchedClick)
+                                            .padding(horizontal = KhelaSpace.s16, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s12),
+                                    ) {
+                                        KhelaStatusDot(StatusDotTone.Neutral)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Unmatched", style = KhelaType.label, color = KhelaColors.TextPrimary)
+                                            Text(
+                                                "Tap to pick a system or cover",
+                                                style = KhelaType.bodySmall,
+                                                color = KhelaColors.TextSecondary,
+                                            )
+                                        }
+                                        Text(
+                                            text = "${state.unmatchedCount} files",
                                             style = KhelaType.bodySmall,
                                             color = KhelaColors.TextSecondary,
                                         )
                                     }
-                                    Text(
-                                        text = "${state.unmatchedCount} files",
-                                        style = KhelaType.bodySmall,
-                                        color = KhelaColors.TextSecondary,
-                                    )
                                 }
                             }
                         }

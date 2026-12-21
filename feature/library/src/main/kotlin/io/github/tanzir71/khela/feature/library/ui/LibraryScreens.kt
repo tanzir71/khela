@@ -78,6 +78,7 @@ data class LibraryUiState(
     val selectedSystem: SystemId? = null,
     val sort: LibrarySort = LibrarySort.RECENT,
     val searchQuery: String = "",
+    val unmatchedCount: Int = 0,
     val padConnected: Boolean = false,
     val permissionLost: Boolean = false,
     val folderName: String = "Internal storage / Games",
@@ -94,6 +95,7 @@ fun LibraryLandscapeScreen(
     onControllersClick: () -> Unit,
     onChooseFolder: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUnmatched: () -> Unit = {},
     clockOverride: String? = null,
 ) {
     var focusedGame by remember(state.games) { mutableStateOf(state.games.firstOrNull()) }
@@ -147,19 +149,32 @@ fun LibraryLandscapeScreen(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8),
                     ) {
-                        item(key = "chip_all") {
+                        item(key = "chip_all", contentType = "filter_chip") {
                             KhelaChip(
                                 label = "All  ${state.totalCount}",
                                 selected = state.selectedSystem == null,
                                 onClick = { onSelectSystem(null) },
                             )
                         }
-                        items(state.systemCounts.entries.toList(), key = { it.key.name }) { (sys, count) ->
+                        items(
+                            items = state.systemCounts.entries.toList(),
+                            key = { it.key.name },
+                            contentType = { "filter_chip" },
+                        ) { (sys, count) ->
                             KhelaChip(
                                 label = "${sys.shortName}  $count",
                                 selected = state.selectedSystem == sys,
                                 onClick = { onSelectSystem(sys) },
                             )
+                        }
+                        if (state.unmatchedCount > 0) {
+                            item(key = "chip_unmatched", contentType = "filter_chip") {
+                                KhelaChip(
+                                    label = "Unmatched  ${state.unmatchedCount}",
+                                    selected = false,
+                                    onClick = onOpenUnmatched,
+                                )
+                            }
                         }
                     }
 
@@ -213,6 +228,7 @@ fun LibraryLandscapeScreen(
                         itemsIndexed(
                             items = state.games,
                             key = { _, game -> game.id.value },
+                            contentType = { _, game -> if (game.coverUri != null) "game_card" else "game_card_no_art" },
                         ) { index, game ->
                             if (index == 0 && !didInitialFocus) {
                                 LaunchedEffect(game.id) {
@@ -263,6 +279,7 @@ fun LibraryPortraitScreen(
     onGameClick: (Game) -> Unit,
     onChooseFolder: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUnmatched: () -> Unit = {},
 ) {
     PortraitShellScaffold(
         activeTab = ShellTabId.LIBRARY,
@@ -327,19 +344,32 @@ fun LibraryPortraitScreen(
             Spacer(Modifier.height(KhelaSpace.s12))
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s8)) {
-                item(key = "p_all") {
+                item(key = "p_all", contentType = "filter_chip") {
                     KhelaChip(
                         label = "All  ${state.totalCount}",
                         selected = state.selectedSystem == null,
                         onClick = { onSelectSystem(null) },
                     )
                 }
-                items(state.systemCounts.entries.toList(), key = { it.key.name }) { (sys, count) ->
+                items(
+                    items = state.systemCounts.entries.toList(),
+                    key = { it.key.name },
+                    contentType = { "filter_chip" },
+                ) { (sys, count) ->
                     KhelaChip(
                         label = "${sys.shortName}  $count",
                         selected = state.selectedSystem == sys,
                         onClick = { onSelectSystem(sys) },
                     )
+                }
+                if (state.unmatchedCount > 0) {
+                    item(key = "p_unmatched", contentType = "filter_chip") {
+                        KhelaChip(
+                            label = "Unmatched  ${state.unmatchedCount}",
+                            selected = false,
+                            onClick = onOpenUnmatched,
+                        )
+                    }
                 }
             }
 
@@ -363,7 +393,11 @@ fun LibraryPortraitScreen(
                     contentPadding = PaddingValues(bottom = KhelaSpace.s24),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    itemsIndexed(state.games, key = { _, g -> g.id.value }) { _, game ->
+                    itemsIndexed(
+                        items = state.games,
+                        key = { _, g -> g.id.value },
+                        contentType = { _, g -> if (g.coverUri != null) "game_card" else "game_card_no_art" },
+                    ) { _, game ->
                         KhelaGameCard(
                             title = game.title,
                             systemShortName = game.system.shortName,

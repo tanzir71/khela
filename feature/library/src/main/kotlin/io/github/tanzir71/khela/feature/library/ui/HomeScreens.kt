@@ -299,6 +299,7 @@ fun HomeLandscapeScreen(
                 items(
                     items = state.recentGames.take(5),
                     key = { it.id.value },
+                    contentType = { if (it.coverUri != null) "game_card" else "game_card_no_art" },
                 ) { game ->
                     KhelaGameCard(
                         title = game.title,
@@ -519,7 +520,11 @@ fun HomePortraitScreen(
                             )
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(KhelaSpace.s12)) {
-                            items(state.recentGames, key = { it.id.value }) { game ->
+                            items(
+                                items = state.recentGames,
+                                key = { it.id.value },
+                                contentType = { if (it.coverUri != null) "game_card" else "game_card_no_art" },
+                            ) { game ->
                                 KhelaGameCard(
                                     title = game.title,
                                     systemShortName = game.system.shortName,

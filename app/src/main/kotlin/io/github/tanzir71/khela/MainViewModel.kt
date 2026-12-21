@@ -27,6 +27,7 @@ import io.github.tanzir71.khela.data.prefs.AppSettings
 import io.github.tanzir71.khela.data.prefs.AspectMode
 import io.github.tanzir71.khela.data.prefs.DisplayShader
 import io.github.tanzir71.khela.data.prefs.KhelaPreferences
+import io.github.tanzir71.khela.data.repository.RoomLibraryRepository
 import io.github.tanzir71.khela.data.saves.FileSaveStore
 import io.github.tanzir71.khela.designsystem.StatusDotTone
 import io.github.tanzir71.khela.feature.library.art.CoverArtRepository
@@ -34,8 +35,10 @@ import io.github.tanzir71.khela.feature.library.ui.GameDetailUiState
 import io.github.tanzir71.khela.feature.library.ui.HomeUiState
 import io.github.tanzir71.khela.feature.library.ui.LibrarySort
 import io.github.tanzir71.khela.feature.library.ui.LibraryUiState
+import io.github.tanzir71.khela.feature.library.ui.SetupBiosRow
 import io.github.tanzir71.khela.feature.library.ui.SetupSystemRow
 import io.github.tanzir71.khela.feature.library.ui.SetupUiState
+import io.github.tanzir71.khela.feature.library.ui.UnmatchedFileUi
 import io.github.tanzir71.khela.feature.settings.ui.LicenceEntryUi
 import io.github.tanzir71.khela.feature.settings.ui.SettingsSection
 import io.github.tanzir71.khela.feature.settings.ui.SettingsUiState
@@ -65,6 +68,7 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val libraryRepository: LibraryRepository,
+    private val roomLibraryRepository: RoomLibraryRepository,
     private val libraryScanner: LibraryScanner,
     private val coverArtRepository: CoverArtRepository,
     private val coreRegistry: CoreRegistry,
@@ -150,13 +154,25 @@ class MainViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
+    val unmatchedFiles: StateFlow<List<UnmatchedFileUi>> = roomLibraryRepository.unmatchedFiles
+        .map { list ->
+            list.map {
+                UnmatchedFileUi(
+                    fileUri = it.fileUri,
+                    fileName = it.fileName,
+                    relativePath = it.relativePath,
+                )
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val libraryState: StateFlow<LibraryUiState> = combine(
         allGamesWithArt,
         libraryRepository.systemCounts,
         _selectedLibrarySystem,
         _librarySort,
-        combine(_libraryQuery, _permissionLost, appSettings, padManager.externalPadConnected) { q, lost, s, pad ->
-            LibraryMeta(q, lost, s, pad)
+        combine(_libraryQuery, _permissionLost, appSettings, padManager.externalPadConnected, unmatchedFiles) { q, lost, s, pad, unmatched ->
+            LibraryMeta(q, lost, s, pad, unmatched.size)
         },
     ) { allGames, counts, selectedSys, sort, meta ->
         val query = meta.query
@@ -184,6 +200,7 @@ class MainViewModel @Inject constructor(
             selectedSystem = selectedSys,
             sort = sort,
             searchQuery = query,
+            unmatchedCount = meta.unmatchedCount,
             padConnected = meta.padConnected,
             permissionLost = permLost,
             folderName = formatFolderLabel(settings.gamesFolderUri),
@@ -195,16 +212,17 @@ class MainViewModel @Inject constructor(
         appSettings,
         libraryScanner.state,
         libraryRepository.systemCounts,
-    ) { step, settings, scan, counts ->
+        unmatchedFiles,
+    ) { step, settings, scan, counts, unmatchedList ->
         val (filesSeen, progress, scanning, unmatched) = when (scan) {
             is ScanState.Running -> Quad(
                 scan.filesSeen,
                 scan.progress ?: if (scan.filesSeen > 0) (scan.gamesFound.toFloat() / scan.filesSeen.toFloat()).coerceIn(0.1f, 0.95f) else 0.15f,
                 true,
-                0,
+                unmatchedList.size,
             )
-            is ScanState.Done -> Quad(scan.gamesFound + scan.unmatchedFiles, 1f, false, scan.unmatchedFiles)
-            else -> Quad(counts.values.sum(), if (counts.isNotEmpty()) 1f else 0f, false, 0)
+            is ScanState.Done -> Quad(scan.gamesFound + scan.unmatchedFiles, 1f, false, maxOf(scan.unmatchedFiles, unmatchedList.size))
+            else -> Quad(counts.values.sum(), if (counts.isNotEmpty()) 1f else 0f, false, unmatchedList.size)
         }
         val rows = counts.entries
             .filter { it.value > 0 }
@@ -216,6 +234,18 @@ class MainViewModel @Inject constructor(
                     biosRecommended = biosRepository.requirements(sys).isNotEmpty(),
                 )
             }
+        val biosRows = rows
+            .filter { it.biosRecommended }
+            .flatMap { row ->
+                biosRepository.status(row.system).first().map { check ->
+                    SetupBiosRow(
+                        system = check.requirement.system,
+                        fileName = check.requirement.fileName,
+                        verified = check.status == BiosStatus.VERIFIED,
+                        required = check.requirement.required,
+                    )
+                }
+            }
         SetupUiState(
             step = step,
             folderLabel = settings.gamesFolderUri?.let(::formatFolderLabel),
@@ -223,6 +253,7 @@ class MainViewModel @Inject constructor(
             progress = progress,
             isScanning = scanning,
             systemsFound = rows,
+            biosRows = biosRows,
             unmatchedCount = unmatched,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupUiState())
@@ -506,6 +537,17 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun assignUnmatchedSystem(fileUri: String, system: SystemId) {
+        viewModelScope.launch {
+            libraryRepository.assignSystem(fileUri, system)
+            showBanner("Added to ${system.displayName}")
+        }
+    }
+
+    fun showMissingGameNotice() {
+        showBanner("Game file is missing. Re-pick your games folder to restore access.")
+    }
+
     fun clearBanner() {
         _bannerMessage.value = null
     }
@@ -596,6 +638,7 @@ class MainViewModel @Inject constructor(
         val permLost: Boolean,
         val settings: AppSettings,
         val padConnected: Boolean,
+        val unmatchedCount: Int,
     )
 
     companion object {
