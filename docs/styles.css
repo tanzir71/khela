@@ -348,6 +348,15 @@ img {
   color: var(--text-tertiary);
 }
 
+.footer-credit {
+  color: var(--text-secondary);
+  transition: color 160ms ease;
+}
+
+.footer-credit:hover {
+  color: var(--accent);
+}
+
 .footer-links {
   display: flex;
   align-items: center;
